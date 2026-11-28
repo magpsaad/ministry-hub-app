@@ -46,7 +46,7 @@ const STATUS_RANK: Record<"Present" | "Absent" | "Never Attended", number> = {
   "Never Attended": 2,
 };
 
-type SortKey = "name" | "proximity" | "status";
+type SortKey = "name" | "proximity" | "avg" | "status";
 
 /** REQUIREMENTS.md §6.5 -- date picker + Present/Absent/"Never Attended"
  * table. The whole bundle (roster + every attendance row) is fetched once
@@ -222,16 +222,28 @@ export function AttendanceInteractive({
     if (excludeVisitors) filtered = filtered.filter((m) => !m.is_visitor);
     // An event lists only the groups it's for (and anyone already marked).
     if (event) filtered = filtered.filter((m) => eventIsFor(event, [m.group_id]) || isPresent(m.id));
+    // Owner-requested (28 Nov 2026): sort by the % column. Each % is worked
+    // out once; N/A always goes last, either way round.
+    const pct = sortKey === "avg" ? new Map(filtered.map((m) => [m.id, averageOf(m).percent])) : null;
     const sorted = [...filtered].sort((a, b) => {
       let cmp = 0;
-      if (sortKey === "name") cmp = a.full_name.localeCompare(b.full_name);
+      if (pct) {
+        const pa = pct.get(a.id) ?? null;
+        const pb = pct.get(b.id) ?? null;
+        if (pa === null || pb === null) {
+          if (pa !== pb) return pa === null ? 1 : -1;
+          return a.full_name.localeCompare(b.full_name);
+        }
+        if (pa !== pb) return sortDesc ? pb - pa : pa - pb;
+        return a.full_name.localeCompare(b.full_name);
+      } else if (sortKey === "name") cmp = a.full_name.localeCompare(b.full_name);
       else if (sortKey === "proximity") cmp = a.proximity.localeCompare(b.proximity);
       else cmp = STATUS_RANK[statusLabel(a.id)] - STATUS_RANK[statusLabel(b.id)];
       return sortDesc ? -cmp : cmp;
     });
     return sorted;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bundle.members, hydrated, myAssignedOnly, cohort, excludeVisitors, currentUserId, sortKey, sortDesc, selected, attendanceByMember, eventsByMember]);
+  }, [bundle.members, hydrated, myAssignedOnly, cohort, excludeVisitors, currentUserId, sortKey, sortDesc, selected, attendanceByMember, eventsByMember, avgChoice, events]);
 
   function sortIndicator(key: SortKey) {
     return sortKey === key ? (sortDesc ? " ▼" : " ▲") : "";
@@ -289,7 +301,12 @@ export function AttendanceInteractive({
                   </button>
                 </th>
               )}
-              <th className="px-4 py-2 whitespace-nowrap">{AVG_MODES.find((x) => x.value === avgChoice.mode)?.column}</th>
+              <th className="px-4 py-2 whitespace-nowrap">
+                <button type="button" onClick={() => handleSort("avg")} className="font-semibold hover:underline">
+                  {AVG_MODES.find((x) => x.value === avgChoice.mode)?.column}
+                  {sortIndicator("avg")}
+                </button>
+              </th>
               <th className="px-4 py-2 text-right">
                 <button type="button" onClick={() => handleSort("status")} className="font-semibold hover:underline">
                   Status
