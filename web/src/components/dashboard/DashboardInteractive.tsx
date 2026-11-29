@@ -368,7 +368,7 @@ export function DashboardInteractive({
         <h2 className="flex items-center gap-2 text-lg font-bold text-brand mb-4">
           <UsersIcon className="h-5 w-5" /> {memberLabel} Overview
         </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
           <StatCard icon={<UsersIcon className="h-3.5 w-3.5" />} label={`Total ${memberLabel}s`} value={stats.totalMembers} />
           <StatCard icon={<CalendarCheckIcon className="h-3.5 w-3.5" />} label="Present Last Service" value={stats.presentLastServiceDate ?? "—"} />
           <StatCard icon={<CalendarXIcon className="h-3.5 w-3.5" />} label="Absent Last Service" value={stats.absentLastServiceDate ?? "—"} />
@@ -901,13 +901,17 @@ export function StatCard({
   small?: boolean;
   icon?: React.ReactNode;
 }) {
+  // Owner-requested (29 Nov 2026): about half the height, same font sizes.
+  // The label sits on one line (written as typed, not in capitals, so
+  // "Present Last Service" fits a phone-width card; a longer one clips at
+  // the edge), and the icon moved down beside the number.
   return (
-    <div className="bg-white rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.06)] border-t-4 border-brand p-4">
-      <h3 className="flex items-center gap-1.5 text-[11px] uppercase tracking-wide text-[#666] font-semibold">
-        {icon}
-        {label}
-      </h3>
-      <p className={`mt-1 font-bold text-brand ${small ? "text-xl" : "text-3xl"}`}>{value}</p>
+    <div className="bg-white rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.06)] border-t-4 border-brand px-3 py-1">
+      <h3 className="overflow-hidden whitespace-nowrap text-[11px] text-[#666] font-semibold">{label}</h3>
+      <p className={`mt-0.5 flex items-center gap-1.5 font-bold text-brand leading-none ${small ? "text-xl" : "text-3xl"}`}>
+        {icon && <span className="shrink-0 text-[#666]">{icon}</span>}
+        {value}
+      </p>
     </div>
   );
 }

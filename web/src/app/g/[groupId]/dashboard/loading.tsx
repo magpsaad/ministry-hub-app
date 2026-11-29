@@ -6,11 +6,11 @@ export default function DashboardLoading() {
     <div className="mt-4 space-y-6">
       <CardSkeleton>
         <Skeleton className="h-5 w-28 mb-4" />
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <StatCardSkeleton />
-          <StatCardSkeleton />
-          <StatCardSkeleton />
-          <StatCardSkeleton />
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4">
+          <StatCardSkeleton compact />
+          <StatCardSkeleton compact />
+          <StatCardSkeleton compact />
+          <StatCardSkeleton compact />
         </div>
       </CardSkeleton>
 

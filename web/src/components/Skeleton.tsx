@@ -9,7 +9,15 @@ export function Skeleton({ className = "" }: { className?: string }) {
 
 /** A skeleton matching the common "white card, navy top border, label +
  * big number" StatCard shape used across Dashboard/Analytics. */
-export function StatCardSkeleton() {
+export function StatCardSkeleton({ compact }: { compact?: boolean }) {
+  // The Dashboard's Overview cards are the shorter kind (29 Nov 2026).
+  if (compact)
+    return (
+      <div className="bg-white rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.06)] border-t-4 border-[#e8e8e8] px-3 py-1.5">
+        <Skeleton className="h-2.5 w-20 mb-2" />
+        <Skeleton className="h-7 w-12" />
+      </div>
+    );
   return (
     <div className="bg-white rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.06)] border-t-4 border-[#e8e8e8] p-4">
       <Skeleton className="h-2.5 w-20 mb-3" />
