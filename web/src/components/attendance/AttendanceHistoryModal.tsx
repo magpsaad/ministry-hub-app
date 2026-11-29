@@ -13,6 +13,7 @@ import { formatSheetDate } from "@/lib/attendance-average";
 export function AttendanceHistoryModal({
   fullName,
   title,
+  subtitle,
   dates,
   onClose,
 }: {
@@ -21,6 +22,9 @@ export function AttendanceHistoryModal({
    * screens pass a link back to that youth's record (owner-requested); the
    * Servant Attendance screen leaves it out and shows the plain name. */
   title?: React.ReactNode;
+  /** Optional line under the heading -- the youth record's Attendance Log
+   * says what's counted (the youth record has no switch of its own). */
+  subtitle?: React.ReactNode;
   dates: { date: string; present: boolean; label?: string }[];
   onClose: () => void;
 }) {
@@ -38,6 +42,7 @@ export function AttendanceHistoryModal({
             ×
           </button>
         </div>
+        {subtitle && <p className="-mt-1 mb-3 text-xs text-[#666]">{subtitle}</p>}
         {descending.length === 0 ? (
           <p className="text-sm text-[#666]">Nothing counted in this period yet.</p>
         ) : (

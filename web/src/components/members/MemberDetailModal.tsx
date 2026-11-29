@@ -22,6 +22,7 @@ import { CameraIcon, TrashIcon } from "@/components/icons";
 import { useRoleLabels } from "@/components/RoleLabelsProvider";
 import { AddOutreachModal } from "@/components/outreach/AddOutreachModal";
 import { PrevOutreachModal } from "@/components/outreach/PrevOutreachModal";
+import { AttendanceLogButton } from "@/components/attendance/AttendanceLogButton";
 import { PhotoCropperModal } from "@/components/PhotoCropperModal";
 import { ErrorModal } from "@/components/ErrorModal";
 import { ALL_COHORTS_GROUP_ID } from "@/lib/allCohorts";
@@ -539,6 +540,13 @@ export function MemberDetailModal({
                 New Outreach
               </button>
             )}
+            {/* Owner-requested (28 Nov 2026): the same list the Attendance
+                sheet's % opens, just left of Close. */}
+            <AttendanceLogButton
+              memberId={member.id}
+              fullName={member.full_name}
+              className="rounded-md bg-[#f0f0f0] px-4 py-2 text-sm font-semibold text-[#333] hover:bg-[#e0e0e0] shadow-[0_2px_4px_rgba(0,0,0,0.1)] transition-all hover:-translate-y-0.5 hover:shadow-[0_4px_8px_rgba(0,0,0,0.15)] active:translate-y-0 active:shadow-[0_1px_2px_rgba(0,0,0,0.1)] disabled:opacity-60"
+            />
             <button onClick={onClose} className="rounded-md bg-[#f0f0f0] px-4 py-2 text-sm font-semibold text-[#333] hover:bg-[#e0e0e0] shadow-[0_2px_4px_rgba(0,0,0,0.1)] transition-all hover:-translate-y-0.5 hover:shadow-[0_4px_8px_rgba(0,0,0,0.15)] active:translate-y-0 active:shadow-[0_1px_2px_rgba(0,0,0,0.1)]">
               Close
             </button>
