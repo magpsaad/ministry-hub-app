@@ -3,15 +3,12 @@
 import { useEffect, useState } from "react";
 import { getOutreachContactAction } from "@/app/g/[groupId]/outreach/actions";
 import { PhoneIcon, MessageIcon, WhatsAppIcon, MapPinIcon } from "@/components/icons";
+import { fillGreeting } from "@/lib/outreach-greeting";
 
 export type QuickActionKind = "Call" | "Text" | "WhatsApp" | "Visit";
 
 const BUTTON =
   "flex items-center justify-center gap-1.5 rounded-md bg-[#f0f0f0] px-3 py-2 text-sm font-semibold text-[#333] hover:bg-[#e0e0e0] shadow-[0_2px_4px_rgba(0,0,0,0.1)] transition-all hover:-translate-y-0.5 hover:shadow-[0_4px_8px_rgba(0,0,0,0.15)] active:translate-y-0 active:shadow-[0_1px_2px_rgba(0,0,0,0.1)]";
-
-function firstName(name: string | null | undefined): string {
-  return (name ?? "").trim().split(/\s+/)[0] ?? "";
-}
 
 /** A number WhatsApp can open: country code + number, digits only. North
  * American 10-digit numbers get the missing leading 1. */
@@ -25,7 +22,8 @@ function whatsAppNumber(phone: string): string | null {
 /** Owner-requested (4 Oct 2026): the outreach form's quick actions --
  * Call, Text and WhatsApp open the phone's own app (Text and WhatsApp with
  * a greeting already typed, e.g. "Hi Mina, it's Maged from SAY Ministry 🙂",
- * which the servant can edit before sending); Visit shows the youth's
+ * which the servant can edit before sending; since 0133 each servant can
+ * word it their own way in My Settings -> Outreach Greeting); Visit shows the youth's
  * address right under the buttons, with Maps / Google Maps links. Each one
  * also fills in the entry's Type. */
 export function OutreachQuickActions({
@@ -45,7 +43,16 @@ export function OutreachQuickActions({
   onType: (kind: QuickActionKind) => void;
   onError: (message: string | null) => void;
 }) {
-  const [info, setInfo] = useState<{ memberId: string; address: string | null; ministryName: string | null } | null>(null);
+  const [info, setInfo] = useState<
+    | {
+        memberId: string;
+        address: string | null;
+        ministryName: string | null;
+        ministryLongName: string | null;
+        greeting: string | null;
+      }
+    | null
+  >(null);
   // The youth whose address is showing (it hides when another is chosen).
   const [addressFor, setAddressFor] = useState<string | null>(null);
 
@@ -63,9 +70,12 @@ export function OutreachQuickActions({
   }, [memberId]);
 
   const current = info && info.memberId === memberId ? info : null;
-  const greeting = `Hi ${firstName(memberName)}, it's ${firstName(servantName)}${
-    current?.ministryName ? ` from ${current.ministryName}` : ""
-  } 🙂`;
+  const greeting = fillGreeting(current?.greeting, {
+    youthName: memberName,
+    servantName,
+    ministryShort: current?.ministryName ?? null,
+    ministryLong: current?.ministryLongName ?? null,
+  });
 
   function act(kind: QuickActionKind) {
     if (!memberId) {

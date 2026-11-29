@@ -214,6 +214,7 @@ export function SideMenu({ data, onClose }: { data: MenuData | null; onClose: ()
               {link("/settings/notifications", "Notifications")}
               {link("/settings/dashboard", "Dashboard")}
               {link("/settings/birthday", "My Birthday")}
+              {link("/settings/greeting", "Outreach Greeting")}
               {link("/settings/calendar", "Calendar Sync")}
               {SCREEN_LOCK_AVAILABLE && link("/settings/screen-lock", "Screen Lock & Face ID")}
               {link("/security", "Account Security")}

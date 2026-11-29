@@ -26,20 +26,28 @@ export async function getFollowUpsDueAction(groupId: string): Promise<FollowUpDu
 }
 
 /** Owner-requested (4 Oct 2026): what the outreach form's Text / WhatsApp /
- * Visit buttons need for one youth -- their home address (Visit) and the
- * ministry's short name (the greeting). Read as the signed-in servant, so the
- * usual access rules decide whether the address comes back. */
-export async function getOutreachContactAction(
-  memberId: string,
-): Promise<{ address: string | null; ministryName: string | null }> {
+ * Visit buttons need for one youth -- their home address (Visit), the
+ * ministry's short and full names, and (0133, 28 Nov 2026) the signed-in
+ * servant's own greeting. The address and greeting come in one call
+ * (outreach_contact), read as the servant, so the usual access rules decide
+ * whether the address comes back; the names come from the cached settings. */
+export async function getOutreachContactAction(memberId: string): Promise<{
+  address: string | null;
+  ministryName: string | null;
+  ministryLongName: string | null;
+  greeting: string | null;
+}> {
   const supabase = await createClient();
-  const [{ data: member }, settings] = await Promise.all([
-    supabase.from("members").select("home_address").eq("id", memberId).maybeSingle(),
+  const [{ data }, settings] = await Promise.all([
+    supabase.rpc("outreach_contact", { p_member: memberId }),
     getAppSettings(),
   ]);
+  const row = (data ?? {}) as { address?: string | null; greeting?: string | null };
   return {
-    address: (member?.home_address as string | null | undefined)?.trim() || null,
+    address: row.address?.trim() || null,
     ministryName: settings.app_title_short || null,
+    ministryLongName: settings.app_title_long || null,
+    greeting: row.greeting?.trim() || null,
   };
 }
 
