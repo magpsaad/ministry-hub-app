@@ -445,11 +445,12 @@ export function DashboardInteractive({
                       </span>
                     </div>
                     {/* Owner-requested (28 Nov 2026): the university on its own
-                        line, and "Servant" instead of "Assigned Servant".
+                        line (just the name, no label), and "Servant" instead
+                        of "Assigned Servant".
                         Long names clip at the edge (no "…"). */}
                     {m.university && (
                       <p className="text-xs text-[#666] overflow-hidden whitespace-nowrap">
-                        {universityLabel}: {m.university.name}
+                        {m.university.name}
                       </p>
                     )}
                     <p className="text-xs text-[#666]">
