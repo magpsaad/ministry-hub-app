@@ -904,14 +904,14 @@ export function StatCard({
   // Owner-requested (29 Nov 2026): about half the height, same font sizes.
   // The label sits on one line (written as typed, not in capitals, so
   // "Present Last Service" fits a phone-width card; a longer one clips at
-  // the edge), and the icon moved down beside the number.
+  // the edge). The icon stays beside the label (owner, same day).
   return (
-    <div className="bg-white rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.06)] border-t-4 border-brand px-3 py-1">
-      <h3 className="overflow-hidden whitespace-nowrap text-[11px] text-[#666] font-semibold">{label}</h3>
-      <p className={`mt-0.5 flex items-center gap-1.5 font-bold text-brand leading-none ${small ? "text-xl" : "text-3xl"}`}>
-        {icon && <span className="shrink-0 text-[#666]">{icon}</span>}
-        {value}
-      </p>
+    <div className="bg-white rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.06)] border-t-4 border-brand px-2 py-1">
+      <h3 className="flex items-center gap-1 overflow-hidden whitespace-nowrap text-[11px] text-[#666] font-semibold">
+        {icon && <span className="shrink-0">{icon}</span>}
+        {label}
+      </h3>
+      <p className={`mt-0.5 font-bold text-brand leading-none ${small ? "text-xl" : "text-3xl"}`}>{value}</p>
     </div>
   );
 }
