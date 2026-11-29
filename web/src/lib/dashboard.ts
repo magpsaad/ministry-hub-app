@@ -27,6 +27,7 @@ export type BirthdayMember = {
   phone: string | null;
   assigned_servant_id: string | null;
   assigned_servant: { full_name: string } | null;
+  university: { name: string } | null;
   group_id: string;
   /** Signed days from today to this year's birthday (negative = passed);
    * the list is sorted by it. */
@@ -192,7 +193,9 @@ export async function getUpcomingBirthdays(groupId: string): Promise<BirthdayMem
   const [{ data }, settings] = await Promise.all([
     supabase
       .from("members")
-      .select("id, full_name, photo_path, date_of_birth, phone, assigned_servant_id, assigned_servant:profiles(full_name)")
+      .select(
+        "id, full_name, photo_path, date_of_birth, phone, assigned_servant_id, assigned_servant:profiles(full_name), university:universities(name)",
+      )
       .eq("group_id", groupId)
       .eq("status", "active")
       .not("date_of_birth", "is", null),

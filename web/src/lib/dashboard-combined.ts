@@ -113,6 +113,7 @@ export async function getCombinedDashboardData(groupIds: string[]): Promise<Comb
         phone: m.phone,
         assigned_servant_id: m.assigned_servant_id,
         assigned_servant: m.assigned_servant,
+        university: m.university ? { name: m.university.name } : null,
         group_id: m.group_id,
       })),
     settings.birthday_window_days_before,

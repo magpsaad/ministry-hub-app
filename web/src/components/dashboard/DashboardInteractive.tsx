@@ -444,8 +444,16 @@ export function DashboardInteractive({
                         {formatBirthdayDate(m.date_of_birth)}
                       </span>
                     </div>
+                    {/* Owner-requested (28 Nov 2026): the university on its own
+                        line, and "Servant" instead of "Assigned Servant".
+                        Long names clip at the edge (no "…"). */}
+                    {m.university && (
+                      <p className="text-xs text-[#666] overflow-hidden whitespace-nowrap">
+                        {universityLabel}: {m.university.name}
+                      </p>
+                    )}
                     <p className="text-xs text-[#666]">
-                      Assigned {L.servant}: {m.assigned_servant?.full_name ?? `No assigned ${L.servantLower}`}
+                      {L.servant}: {m.assigned_servant?.full_name ?? `No assigned ${L.servantLower}`}
                     </p>
                   </div>
                   {canEditFor(m.group_id) && (
