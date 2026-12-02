@@ -5,20 +5,29 @@ import { getAppSettings } from "@/lib/app-settings";
 import { createClient } from "@/lib/supabase/server";
 import { AppLogo } from "@/components/AppLogo";
 import { SignOutButton } from "@/components/SignOutButton";
+import { LinkSpinner } from "@/components/PendingButton";
 import { HeaderWordmark } from "@/components/MinistryHubBrand";
-import { JOIN_PARAM, belongsElsewhere, parseAccess } from "@/lib/no-access";
+import { JOIN_PARAM, belongsElsewhere, joinNames, parseAccess } from "@/lib/no-access";
 
 /** Owner-requested (17 Oct 2026, migration 0121) -- where someone lands who
  * serves (or has registered) in another ministry but has nothing on this
- * ministry's address. Names no other ministry; makes no profile here.
- * Joining this ministry anyway is a deliberate second choice. */
+ * ministry's address. Makes no profile here. Joining this ministry anyway is
+ * a deliberate second choice.
+ *
+ * Redesigned 2 Dec 2026 (migration 0135): the old page had one big "Exit"
+ * button and a tiny faded "I want to join" link, so people who did want to
+ * join missed it and phoned the owner. Now it names the ministries the person
+ * is already registered in (their own memberships only) and asks the question
+ * outright. The join button is the quiet one, so choosing it is explicit; the
+ * highlighted button is the safe "wrong link" exit. */
 export default async function NoAccessPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
   const supabase = await createClient();
-  const [access, settings] = await Promise.all([
+  const [access, others, settings] = await Promise.all([
     supabase.rpc("my_access_here").then((r) => parseAccess(r.data)),
+    supabase.rpc("my_other_ministry_names").then((r) => (Array.isArray(r.data) ? (r.data as string[]) : [])),
     getAppSettings(),
   ]);
   if (!belongsElsewhere(access)) redirect("/");
@@ -37,19 +46,27 @@ export default async function NoAccessPage() {
       </header>
       <main className="flex-1 max-w-md w-full mx-auto px-4 py-6 space-y-4">
         <div className="rounded-xl bg-white shadow-[0_4px_20px_rgba(0,0,0,0.06)] p-5 text-center space-y-3">
-          <h2 className="text-base font-bold text-brand">You don&rsquo;t have access to {settings.app_title_long}</h2>
-          <p className="text-sm text-[#666]">
-            If you serve in a different ministry, please open the link your ministry gave you.
-          </p>
-          <div className="pt-2">
-            <SignOutButton className="rounded-md bg-brand px-4 py-2 text-white hover:opacity-90" />
+          <h2 className="text-base font-bold text-brand">
+            You&rsquo;re already registered in {others.length > 0 ? joinNames(others) : "another ministry"}
+          </h2>
+          <p className="text-sm text-[#555]">Do you also want to register for {settings.app_title_long}?</p>
+          <div className="flex flex-col gap-2.5 pt-2">
+            <Link
+              prefetch={false}
+              href={`/register?${JOIN_PARAM}=1`}
+              className="block w-full rounded-lg border border-[#bbb] bg-white px-4 py-3 text-sm font-medium text-[#444] hover:bg-[#f5f5f5]"
+            >
+              Yes, register for {settings.app_title_long}
+              <LinkSpinner />
+            </Link>
+            <SignOutButton className="w-full justify-center gap-1.5 rounded-lg bg-brand px-4 py-3.5 text-[15px] font-medium text-white hover:opacity-90 disabled:opacity-60">
+              No, I clicked on the wrong link &rarr; Exit
+            </SignOutButton>
           </div>
+          <p className="pt-1 text-xs text-[#777]">
+            Registering sends a request. An Admin approves it before you get access.
+          </p>
         </div>
-        <p className="text-center text-xs text-[#999]">
-          <Link prefetch={false} href={`/register?${JOIN_PARAM}=1`} className="underline">
-            I want to join {settings.app_title_long}
-          </Link>
-        </p>
         <p className="text-center text-xs text-[#999]">Signed in as {user.email}.</p>
       </main>
     </div>

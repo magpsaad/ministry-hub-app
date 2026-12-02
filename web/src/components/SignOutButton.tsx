@@ -11,7 +11,7 @@ import { clearMenuData } from "@/components/menuStore";
  * open (its lifetime is the tab, not the login session), so the next
  * sign-in was incorrectly inheriting whatever state the previous session
  * left it in instead of defaulting to unchecked. */
-export function SignOutButton({ className }: { className?: string }) {
+export function SignOutButton({ className, children }: { className?: string; children?: React.ReactNode }) {
   const [pending, startTransition] = useTransition();
 
   function handleClick() {
@@ -35,8 +35,12 @@ export function SignOutButton({ className }: { className?: string }) {
       aria-label="Exit"
       className={`inline-flex items-center gap-1 ${className ?? ""}`}
     >
-      <LogOutIcon className="h-4 w-4" />
-      <span className="text-xs font-medium">Exit</span>
+      {children ?? (
+        <>
+          <LogOutIcon className="h-4 w-4" />
+          <span className="text-xs font-medium">Exit</span>
+        </>
+      )}
     </button>
   );
 }

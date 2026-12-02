@@ -1,9 +1,13 @@
-/** Owner-requested (17 Oct 2026, migration 0121): ministries must never
- * learn about each other. Someone who serves (or has registered) in another
- * ministry and has nothing on THIS ministry's address -- a failed sign-in
- * landed them here, a wrong link, an old bookmark -- sees this plain page
- * instead of this ministry's registration form. It names no other ministry.
- * Registering here anyway takes a deliberate "I want to join" (JOIN_PARAM). */
+/** Owner-requested (17 Oct 2026, migration 0121): someone who serves (or has
+ * registered) in another ministry and has nothing on THIS ministry's address
+ * -- a failed sign-in landed them here, a wrong link, an old bookmark -- sees
+ * this page instead of this ministry's registration form. Registering here
+ * anyway takes a deliberate "Yes, register" (JOIN_PARAM).
+ *
+ * The rule behind it, as the owner clarified it on 2 Dec 2026 (migration
+ * 0135): nobody in a ministry may see anything about the OTHER ministries'
+ * people, data or servants. Naming the ministries a person is themselves
+ * registered in is fine, and the page does (my_other_ministry_names()). */
 export const NO_ACCESS_PATH = "/no-access";
 export const JOIN_PARAM = "join";
 
@@ -18,6 +22,12 @@ export function parseAccess(data: unknown): AccessHere {
     pendingHere: row?.pending_here === true,
     elsewhere: row?.elsewhere === true,
   };
+}
+
+/** "A", "A and B", "A, B and C" -- the ministries a person is registered in. */
+export function joinNames(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
 /** Nothing here, but serves or has registered in another ministry. */
