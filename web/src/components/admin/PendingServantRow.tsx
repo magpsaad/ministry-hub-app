@@ -47,7 +47,12 @@ export function PendingServantRow({ servant }: { servant: PendingServant }) {
   }
 
   function handleRemove() {
-    if (!confirm(`Remove ${servant.full_name}'s pending registration? This cannot be undone.`)) return;
+    // Their check-ins live on this registration, so removing it removes them too.
+    const checkIns =
+      servant.checkInCount > 0
+        ? ` Its ${servant.checkInCount} check-in${servant.checkInCount === 1 ? "" : "s"} will be removed with it.`
+        : "";
+    if (!confirm(`Remove ${servant.full_name}'s pending registration?${checkIns} This cannot be undone.`)) return;
     setError(null);
     setAction("remove");
     startTransition(async () => {
@@ -86,18 +91,24 @@ export function PendingServantRow({ servant }: { servant: PendingServant }) {
           </span>
           {servant.full_name}
         </p>
-        {!approved && (
+        {/* An approved registration nobody ever signed in with (stage "not_opened",
+            e.g. a second email address someone registered with) can be removed too;
+            once they've opened the app they have an account, handled in Access
+            Maintenance. */}
+        {(!approved || stage === "not_opened") && (
           <div className="flex shrink-0 items-center gap-2" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              onClick={handleApprove}
-              disabled={busy}
-              className="rounded-md bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-dark disabled:opacity-60 shadow-[0_2px_4px_rgba(0,0,0,0.15)]"
-            >
-              <BusyLabel busy={busy && action === "approve"} busyText="Approving…">
-                Approve
-              </BusyLabel>
-            </button>
+            {!approved && (
+              <button
+                type="button"
+                onClick={handleApprove}
+                disabled={busy}
+                className="rounded-md bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-dark disabled:opacity-60 shadow-[0_2px_4px_rgba(0,0,0,0.15)]"
+              >
+                <BusyLabel busy={busy && action === "approve"} busyText="Approving…">
+                  Approve
+                </BusyLabel>
+              </button>
+            )}
             <button
               type="button"
               onClick={handleRemove}
