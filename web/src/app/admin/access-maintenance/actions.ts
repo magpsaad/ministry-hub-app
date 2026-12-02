@@ -156,7 +156,24 @@ export async function removeProfileCompletelyAction(profileId: string) {
   if (!user) return { error: "Not signed in" };
 
   const { error } = await supabase.rpc("remove_profile_completely", { p_profile_id: profileId });
-  if (error) return { error: await roleWords(error.message) };
+  if (error) {
+    // Owner-reported (1 Dec 2026): the raw database message about a "foreign
+    // key constraint" showed up when the person still had a registration
+    // waiting on Pending Servants. Say what to do instead.
+    if (error.code === "23503" || /foreign key constraint/i.test(error.message)) {
+      if (/pending_servants_submitted_by_profile/i.test(error.message)) {
+        return {
+          error:
+            "This person has a servant registration waiting on the Pending Servants screen. Remove that registration there first, then remove the account here.",
+        };
+      }
+      return {
+        error:
+          "This person still has records attached to them (such as attendance, outreach or a registration), so they can't be removed. Deactivate them instead to keep their history.",
+      };
+    }
+    return { error: await roleWords(error.message) };
+  }
 
   await logAudit(user.id, "ADMIN_ACCESS_MAINTENANCE", { details: { action: "remove_profile", profileId } });
   revalidatePath("/admin/access-maintenance");
