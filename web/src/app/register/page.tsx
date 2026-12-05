@@ -46,7 +46,11 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   // registration() (migration 0042) is a no-op unless they already hold a
   // role AND still have an unlinked submission of their own sitting
   // around, so it's safe to call unconditionally on every load.
-  await supabase.rpc("absorb_own_pending_registration");
+  // Owner-reported (4 Dec 2026, migration 0136): the same call first ties a
+  // waiting QR check-in registration made with their own confirmed email to
+  // them, so they see "Awaiting approval" instead of a form that would make a
+  // second registration.
+  await supabase.rpc("prepare_own_registration");
 
   const [{ data: profile }, { data: roles }, { data: pending }, settings, L] = await Promise.all([
     supabase.from("profiles").select("full_name, phone, gender").eq("id", user.id).maybeSingle(),

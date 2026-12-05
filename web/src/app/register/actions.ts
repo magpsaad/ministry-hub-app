@@ -42,7 +42,7 @@ export async function submitOwnRegistrationAction(input: RegistrationInput) {
   if (!user) return { error: "Not signed in" };
   if (!validBirthday(input.birthday_month, input.birthday_day)) return { error: "Choose both a month and a day for your birthday." };
 
-  const { error } = await supabase.rpc("submit_own_servant_registration", {
+  const { data: pendingId, error } = await supabase.rpc("submit_own_servant_registration", {
     p_phone: input.phone,
     p_gender: input.gender,
     p_father_of_confession: input.father_of_confession,
@@ -51,6 +51,13 @@ export async function submitOwnRegistrationAction(input: RegistrationInput) {
   if (error) return { error: error.message };
   const birthdayError = await saveOwnBirthday(supabase, user.id, input);
   if (birthdayError) return { error: birthdayError };
+
+  // Migration 0136: approved while the form was open -- no new registration
+  // was made (their answers went onto their profile); take them in.
+  if (!pendingId) {
+    revalidatePath("/register");
+    return { error: null, approved: true };
+  }
 
   // Migration 0092: the new pending servant queued an alert for this
   // ministry's Admins and GCs; send it once this answer is on its way.

@@ -87,7 +87,9 @@ export function RegisterInteractive({
       setError(result.error);
       return;
     }
-    if (hasRole) {
+    // Migration 0136: someone approved while this form was open is taken in
+    // the same way as someone who already had a role.
+    if (hasRole || ("approved" in result && result.approved)) {
       // Stays locked (spinner on) until the next page is up.
       startNavigationSpinner();
       router.push("/");
