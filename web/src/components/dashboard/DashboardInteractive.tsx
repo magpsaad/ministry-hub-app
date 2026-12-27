@@ -122,7 +122,6 @@ function YouthCard({
   fullName,
   name,
   beside,
-  photoIcon,
   reason,
   button,
   children,
@@ -132,8 +131,6 @@ function YouthCard({
   fullName: string;
   name: React.ReactNode;
   beside?: React.ReactNode;
-  /** A small icon on the corner of the photo. */
-  photoIcon?: React.ReactNode;
   /** A line under the name with the card's full width. */
   reason?: React.ReactNode;
   button: React.ReactNode;
@@ -141,10 +138,7 @@ function YouthCard({
 }) {
   return (
     <div className={`rounded-lg border-l-4 p-3 flex items-center gap-3 ${color}`}>
-      <div className="relative shrink-0">
-        <Avatar photoUrl={photoUrl} fullName={fullName} />
-        {photoIcon}
-      </div>
+      <Avatar photoUrl={photoUrl} fullName={fullName} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           {name}
@@ -531,18 +525,13 @@ export function DashboardInteractive({
   );
 
   // The signed-in person's own youths' birthdays, in their Actions Needed
-  // list (owner-requested 27 Dec 2026). Says it's a birthday in words, with a
-  // cake on the photo, since nothing around it does.
+  // list (owner-requested 27 Dec 2026). Says it's a birthday in words, since
+  // nothing around it does.
   const myBirthdayCard = (m: BirthdayMember) => (
     <YouthCard
       key={`birthday-${m.id}`}
       color="bg-[#e2f0d9] border-[#28a745]"
       photoUrl={memberPhotoUrl(m.photo_path)}
-      photoIcon={
-        <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border border-[#28a745] bg-white text-[#28a745]">
-          <CakeIcon className="h-3 w-3" />
-        </span>
-      }
       fullName={m.full_name}
       name={memberLink(m.id, m.full_name, m.group_id)}
       reason={<p className="text-xs font-semibold text-[#155724]">🎂 {birthdayPhrase(m)}</p>}
