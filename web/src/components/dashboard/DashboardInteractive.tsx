@@ -101,6 +101,46 @@ function Avatar({ photoUrl, fullName }: { photoUrl: string | null; fullName: str
   );
 }
 
+/** One coloured youth card (birthday, outreach, missed last service, newly
+ * assigned, follow-up). Owner-requested (27 Dec 2026): the same layout for
+ * all -- the name and what's beside it have the card's full width, and the
+ * Outreach button sits bottom right. */
+function YouthCard({
+  color,
+  photoUrl,
+  fullName,
+  name,
+  beside,
+  button,
+  children,
+}: {
+  color: string;
+  photoUrl: string | null;
+  fullName: string;
+  name: React.ReactNode;
+  beside?: React.ReactNode;
+  button: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={`rounded-lg border-l-4 p-3 flex items-center gap-3 ${color}`}>
+      <Avatar photoUrl={photoUrl} fullName={fullName} />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          {name}
+          {beside}
+        </div>
+        <div className="flex items-end gap-3">
+          <div className="min-w-0 flex-1">{children}</div>
+          {button}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const OUTREACH_BUTTON = "shrink-0 rounded-md bg-brand px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-brand-dark";
+
 type ActionsNeededCard =
   | { kind: "outreach"; sortKey: string; data: ActionsNeededMember }
   | { kind: "missed_last"; sortKey: string; data: MissedLastServiceMember }
@@ -142,7 +182,6 @@ export function DashboardInteractive({
   startOpen = DEFAULT_START_OPEN,
   servantTeam = [],
   isGeneralCoordinator = false,
-  isCoordinator = false,
   servantAbsenceWeeks = 3,
   servantQuietDays = 15,
   askBirthday = false,
@@ -195,9 +234,6 @@ export function DashboardInteractive({
   isGeneralCoordinator?: boolean;
   servantAbsenceWeeks?: number;
   servantQuietDays?: number;
-  /** Any Coordinator, General Coordinator or System Admin: their Actions
-   * Needed lists all start collapsed. */
-  isCoordinator?: boolean;
   /** The one-time "When is your birthday?" card (0116). */
   askBirthday?: boolean;
   /** This sign-in: panels opened or closed are remembered until it ends. */
@@ -398,8 +434,8 @@ export function DashboardInteractive({
   }, [visibleOutreachNeeded, visibleMissedLast, myBirthdays, visibleNewlyAssigned, visibleFollowUps]);
 
   // Owner-requested (27 Dec 2026): each servant's list expands and collapses.
-  // All start collapsed except the signed-in servant's own; a coordinator's
-  // all start collapsed. Remembered until the sign-in ends, like the panels.
+  // All start collapsed except the signed-in person's own, whatever their
+  // role. Remembered until the sign-in ends, like the panels.
   const listsKey = `actions-lists:${signInKey}:${groupId}`;
   const storedLists = useSessionString(listsKey);
   const listChoices = useMemo<Record<string, boolean>>(() => {
@@ -409,66 +445,71 @@ export function DashboardInteractive({
       return {};
     }
   }, [storedLists]);
-  const isListExpanded = (id: string) => listChoices[id] ?? (!isCoordinator && id === currentUserId);
+  const isListExpanded = (id: string) => listChoices[id] ?? id === currentUserId;
   const setLists = (ids: string[], expanded: boolean) =>
     setSessionString(listsKey, JSON.stringify({ ...listChoices, ...Object.fromEntries(ids.map((id) => [id, expanded])) }));
   const allListsExpanded = actionsNeededByServant.every((l) => isListExpanded(l.id));
 
+  const memberLink = (id: string, name: string, gid: string | null | undefined) => (
+    <MemberDetailLink
+      groups={combinedGroups}
+      groupLabel={groupLabel}
+      memberId={id}
+      groupId={groupId}
+      universities={universities} universityLabel={universityLabel} programLabel={programLabel}
+      servants={servants}
+      memberLabel={memberLabel}
+      canDelete={canDelete}
+      canEdit={canEditFor(gid)}
+      currentUserName={currentUserName}
+      className="font-semibold text-brand hover:underline text-left truncate"
+    >
+      {name}
+    </MemberDetailLink>
+  );
+  // Hidden for Read-Only access.
+  const outreachButton = (m: { id: string; full_name: string; phone: string | null; group_id: string | null | undefined }) =>
+    canEditFor(m.group_id) && (
+      <OutreachQuickLink
+        memberId={m.id}
+        memberName={m.full_name}
+        memberPhone={m.phone}
+        memberLabel={memberLabel}
+        groupId={groupId}
+        currentUserName={currentUserName}
+        className={OUTREACH_BUTTON}
+      />
+    );
+  const proximityChip = (proximity: string) =>
+    proximityEnabled && (
+      <span className={`shrink-0 rounded-full border border-current px-2 py-px text-[11px] font-semibold ${PROXIMITY_BADGE[proximity]}`}>
+        {proximity}
+      </span>
+    );
+  const lastOutreachText = (iso: string | null) =>
+    `Last outreach: ${iso ? formatDateTimeInZone(iso, timeZone, { year: "numeric", month: "short", day: "numeric" }) : "Never"}`;
+
   // The same card in Birthdays and, for the signed-in person's own youths,
   // in Actions Needed (owner-requested 27 Dec 2026).
-  const birthdayCard = (m: BirthdayMember) => {
-    const photoUrl = memberPhotoUrl(m.photo_path);
-    return (
-      <div key={`birthday-${m.id}`} className="rounded-lg bg-[#e2f0d9] border-l-4 border-[#28a745] p-3 flex items-center gap-3">
-        <Avatar photoUrl={photoUrl} fullName={m.full_name} />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <MemberDetailLink
-              groups={combinedGroups}
-              groupLabel={groupLabel}
-              memberId={m.id}
-              groupId={groupId}
-              universities={universities} universityLabel={universityLabel} programLabel={programLabel}
-              servants={servants}
-              memberLabel={memberLabel}
-              canDelete={canDelete}
-              canEdit={canEditFor(m.group_id)}
-              currentUserName={currentUserName}
-              className="font-semibold text-brand hover:underline text-left truncate"
-            >
-              {m.full_name}
-            </MemberDetailLink>
-            <span className="text-[#28a745] font-medium text-sm shrink-0">
-              {formatBirthdayDate(m.date_of_birth)}
-            </span>
-          </div>
-          {/* Owner-requested (28 Nov 2026): the university on its own
-              line (just the name, no label), and "Servant" instead
-              of "Assigned Servant".
-              Long names clip at the edge (no "…"). */}
-          {m.university && (
-            <p className="text-xs text-[#666] overflow-hidden whitespace-nowrap">
-              {m.university.name}
-            </p>
-          )}
-          <p className="text-xs text-[#666]">
-            {L.servant}: {m.assigned_servant?.full_name ?? `No assigned ${L.servantLower}`}
-          </p>
-        </div>
-        {canEditFor(m.group_id) && (
-          <OutreachQuickLink
-            memberId={m.id}
-            memberName={m.full_name}
-            memberPhone={m.phone}
-            memberLabel={memberLabel}
-            groupId={groupId}
-            currentUserName={currentUserName}
-            className="shrink-0 rounded-md bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-dark"
-          />
-        )}
-      </div>
-    );
-  };
+  const birthdayCard = (m: BirthdayMember) => (
+    <YouthCard
+      key={`birthday-${m.id}`}
+      color="bg-[#e2f0d9] border-[#28a745]"
+      photoUrl={memberPhotoUrl(m.photo_path)}
+      fullName={m.full_name}
+      name={memberLink(m.id, m.full_name, m.group_id)}
+      beside={<span className="text-[#28a745] font-medium text-sm shrink-0">{formatBirthdayDate(m.date_of_birth)}</span>}
+      button={outreachButton(m)}
+    >
+      {/* Owner-requested (28 Nov 2026): the university on its own line (just
+          the name, no label), and "Servant" instead of "Assigned Servant".
+          Long names clip at the edge (no "…"). */}
+      {m.university && <p className="text-xs text-[#666] overflow-hidden whitespace-nowrap">{m.university.name}</p>}
+      <p className="text-xs text-[#666]">
+        {L.servant}: {m.assigned_servant?.full_name ?? `No assigned ${L.servantLower}`}
+      </p>
+    </YouthCard>
+  );
 
   return (
     <div className="mt-4 space-y-6">
@@ -671,231 +712,121 @@ export function DashboardInteractive({
                   {cards.map((card) => {
                     if (card.kind === "birthday") return birthdayCard(card.data);
 
-                    if (card.kind === "outreach" || card.kind === "missed_last") {
+                    if (card.kind === "outreach") {
                       const m = card.data;
-                      const photoUrl = memberPhotoUrl(m.photo_path);
-                      const nameLink = (
-                        <MemberDetailLink
-                          groups={combinedGroups}
-                          groupLabel={groupLabel}
-                          memberId={m.id}
-                          groupId={groupId}
-                          universities={universities} universityLabel={universityLabel} programLabel={programLabel}
-                          servants={servants}
-                          memberLabel={memberLabel}
-                          canDelete={canDelete}
-                          canEdit={canEditFor(m.group_id)}
-                          currentUserName={currentUserName}
-                          className="font-semibold text-brand hover:underline text-left truncate block"
-                        >
-                          {m.full_name}
-                        </MemberDetailLink>
-                      );
-                      const lastOutreach = `Last outreach: ${m.lastOutreachDate ? formatDateTimeInZone(m.lastOutreachDate, timeZone, { year: "numeric", month: "short", day: "numeric" }) : "Never"}`;
-                      // Owner-reported: Outreach was tucked below the text on
-                      // the left, unlike Birthdays' Outreach button, which
-                      // always sits on the right -- matched to it here.
-                      const outreachButton = canEditFor(m.group_id) && (
-                        <OutreachQuickLink
-                          memberId={m.id}
-                          memberName={m.full_name}
-                          memberPhone={m.phone}
-                          memberLabel={memberLabel}
-                          groupId={groupId}
-                          currentUserName={currentUserName}
-                          className="shrink-0 rounded-md bg-brand px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-brand-dark"
-                        />
-                      );
-                      if (card.kind === "missed_last") {
-                        const { cameOn, missedOn, proximity } = card.data;
-                        // Light orange, not the long absence's amber, and the
-                        // proximity right of the name (owner-requested 27 Dec
-                        // 2026). Name and chip have the card's full width, so
-                        // names aren't cut short on phones.
-                        return (
-                          <div
-                            key={`missed-${m.id}`}
-                            className="rounded-lg bg-[#ffd3a3] border-l-4 border-[#dc3545] p-3 flex items-center gap-3"
-                          >
-                            <Avatar photoUrl={photoUrl} fullName={m.full_name} />
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-2">
-                                {nameLink}
-                                {proximityEnabled && (
-                                  <span
-                                    className={`shrink-0 rounded-full border border-current px-2 py-px text-[11px] font-semibold ${PROXIMITY_BADGE[proximity]}`}
-                                  >
-                                    {proximity}
-                                  </span>
-                                )}
-                              </div>
-                              <div className="mt-0.5 flex items-center gap-3">
-                                <div className="min-w-0 flex-1">
-                                  <p className="text-xs text-[#721c24]">
-                                    Came {formatDateKey(cameOn, { month: "short", day: "numeric" })}, missed{" "}
-                                    {formatDateKey(missedOn, { month: "short", day: "numeric" })}
-                                  </p>
-                                  <p className="text-xs text-[#444]">{lastOutreach}</p>
-                                </div>
-                                {outreachButton}
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      }
                       return (
-                        <div
+                        <YouthCard
                           key={`outreach-${m.id}`}
-                          className="rounded-lg bg-[#fff3cd] border-l-4 border-[#dc3545] p-3 flex items-center gap-3"
+                          color="bg-[#fff3cd] border-[#dc3545]"
+                          photoUrl={memberPhotoUrl(m.photo_path)}
+                          fullName={m.full_name}
+                          name={memberLink(m.id, m.full_name, m.group_id)}
+                          beside={proximityChip(m.proximity)}
+                          button={outreachButton(m)}
                         >
-                          <Avatar photoUrl={photoUrl} fullName={m.full_name} />
-                          <div className="min-w-0 flex-1">
-                            {nameLink}
-                            <p className="text-xs text-[#721c24]">
-                              Absent for {card.data.currentConsecutiveAbsences} week{card.data.currentConsecutiveAbsences === 1 ? "" : "s"}
-                            </p>
-                            <p className="text-xs text-[#666]">{lastOutreach}</p>
-                          </div>
-                          {outreachButton}
-                        </div>
+                          <p className="text-xs text-[#721c24]">
+                            Absent for {m.currentConsecutiveAbsences} week{m.currentConsecutiveAbsences === 1 ? "" : "s"}
+                          </p>
+                          <p className="text-xs text-[#666]">{lastOutreachText(m.lastOutreachDate)}</p>
+                        </YouthCard>
+                      );
+                    }
+
+                    if (card.kind === "missed_last") {
+                      const m = card.data;
+                      return (
+                        // Light orange, not the long absence's amber.
+                        <YouthCard
+                          key={`missed-${m.id}`}
+                          color="bg-[#ffd3a3] border-[#dc3545]"
+                          photoUrl={memberPhotoUrl(m.photo_path)}
+                          fullName={m.full_name}
+                          name={memberLink(m.id, m.full_name, m.group_id)}
+                          beside={proximityChip(m.proximity)}
+                          button={outreachButton(m)}
+                        >
+                          <p className="text-xs text-[#721c24]">
+                            Came {formatDateKey(m.cameOn, { month: "short", day: "numeric" })}, missed{" "}
+                            {formatDateKey(m.missedOn, { month: "short", day: "numeric" })}
+                          </p>
+                          <p className="text-xs text-[#444]">{lastOutreachText(m.lastOutreachDate)}</p>
+                        </YouthCard>
                       );
                     }
 
                     if (card.kind === "newly_assigned") {
                       const m = card.data;
-                      const photoUrl = memberPhotoUrl(m.photo_path);
                       return (
-                        <div
+                        <YouthCard
                           key={`newly-${m.id}`}
-                          className="rounded-lg bg-[#e3f2fd] border-l-4 border-[#1976d2] p-3 flex items-center gap-3"
+                          color="bg-[#e3f2fd] border-[#1976d2]"
+                          photoUrl={memberPhotoUrl(m.photo_path)}
+                          fullName={m.full_name}
+                          name={memberLink(m.id, m.full_name, m.group_id)}
+                          button={outreachButton(m)}
                         >
-                          <Avatar photoUrl={photoUrl} fullName={m.full_name} />
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-baseline gap-1.5 flex-wrap">
-                              <MemberDetailLink
-                                groups={combinedGroups}
-                                groupLabel={groupLabel}
-                                memberId={m.id}
-                                groupId={groupId}
-                                universities={universities} universityLabel={universityLabel} programLabel={programLabel}
-                                servants={servants}
-                                memberLabel={memberLabel}
-                                canDelete={canDelete}
-                                canEdit={canEditFor(m.group_id)}
-                                currentUserName={currentUserName}
-                                className="font-semibold text-brand hover:underline text-left truncate"
-                              >
-                                {m.full_name}
-                              </MemberDetailLink>
-                              <span className="text-[10px] text-[#666]">has been assigned to you</span>
-                            </div>
-                            <p className="text-xs text-[#666] truncate">
-                              {m.university?.name ?? "—"}
-                              {m.program_of_study ? ` · ${m.program_of_study}` : ""}
-                            </p>
-                            {m.phone && <PhoneLink phone={m.phone} className="text-xs" />}
-                            {m.assigned_servant_id === currentUserId && (
-                              <div className="mt-1">
-                                <button
-                                  type="button"
-                                  onClick={() => handleDismissNewAssignment(m.id)}
-                                  disabled={dismissPending}
-                                  className="rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold text-[#666] border border-[#ddd] hover:bg-[#f5f5f5] disabled:opacity-60"
-                                >
-                                  Dismiss
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                          {/* Owner-reported: Outreach was tucked below the
-                              text on the left, unlike Birthdays' Outreach
-                              button, which always sits on the right --
-                              matched to that same placement here. Dismiss
-                              stays below the text (a secondary action, not
-                              the card's primary one). */}
-                          {canEditFor(m.group_id) && (
-                            <OutreachQuickLink
-                              memberId={m.id}
-                              memberName={m.full_name}
-                              memberPhone={m.phone}
-                              memberLabel={memberLabel}
-                              groupId={groupId}
-                              currentUserName={currentUserName}
-                              className="shrink-0 rounded-md bg-brand px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-brand-dark"
-                            />
-                          )}
-                        </div>
-                      );
-                    }
-
-                    const f = card.data;
-                    const photoUrl = memberPhotoUrl(f.member_photo_path);
-                    return (
-                      <div
-                        key={`followup-${f.id}`}
-                        className="rounded-lg bg-[#f3e5f5] border-l-4 border-[#8e44ad] p-3 flex items-center gap-3"
-                      >
-                        <Avatar photoUrl={photoUrl} fullName={f.member_name} />
-                        <div className="min-w-0 flex-1">
-                          {/* Owner-reported: this card's name wasn't
-                              clickable, unlike the other two card kinds in
-                              this section -- matched to the same
-                              MemberDetailLink pattern they already use. */}
-                          <MemberDetailLink
-                            groups={combinedGroups}
-                            groupLabel={groupLabel}
-                            memberId={f.member_id}
-                            groupId={groupId}
-                            universities={universities} universityLabel={universityLabel} programLabel={programLabel}
-                            servants={servants}
-                            memberLabel={memberLabel}
-                            canDelete={canDelete}
-                            canEdit={canEditFor(f.member_group_id)}
-                            currentUserName={currentUserName}
-                            className="font-semibold text-brand hover:underline text-left truncate block"
-                          >
-                            {f.member_name}
-                          </MemberDetailLink>
-                          <p className="text-xs text-[#6a1b7a]">
-                            Your follow-up is due {f.follow_up_due ? formatIsoDate(f.follow_up_due) : "—"}
+                          <p className="text-[10px] text-[#666]">has been assigned to you</p>
+                          <p className="text-xs text-[#666] truncate">
+                            {m.university?.name ?? "—"}
+                            {m.program_of_study ? ` · ${m.program_of_study}` : ""}
                           </p>
-                          <div className="mt-1 flex flex-wrap items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => setViewingEntry(f)}
-                              className="rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold text-[#6a1b7a] border border-[#8e44ad] hover:bg-[#f3e5f5]"
-                            >
-                              View original entry
-                            </button>
-                            {f.servant_id === currentUserId && (
+                          {m.phone && <PhoneLink phone={m.phone} className="text-xs" />}
+                          {m.assigned_servant_id === currentUserId && (
+                            <div className="mt-1">
                               <button
                                 type="button"
-                                onClick={() => handleDismissFollowUp(f.id)}
+                                onClick={() => handleDismissNewAssignment(m.id)}
                                 disabled={dismissPending}
                                 className="rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold text-[#666] border border-[#ddd] hover:bg-[#f5f5f5] disabled:opacity-60"
                               >
                                 Dismiss
                               </button>
-                            )}
-                          </div>
-                        </div>
-                        {/* Owner-reported follow-up: Outreach right-
-                            justified and vertically centered to match the
-                            other Actions Needed cards exactly, while View
-                            original entry/Dismiss stay together in their
-                            own row on the left. */}
-                        {/* Hidden for Read-Only access, like every other
-                            outreach button (QA R-1, retest). */}
-                        {canEditFor(f.member_group_id) && (
+                            </div>
+                          )}
+                        </YouthCard>
+                      );
+                    }
+
+                    const f = card.data;
+                    return (
+                      <YouthCard
+                        key={`followup-${f.id}`}
+                        color="bg-[#f3e5f5] border-[#8e44ad]"
+                        photoUrl={memberPhotoUrl(f.member_photo_path)}
+                        fullName={f.member_name}
+                        name={memberLink(f.member_id, f.member_name, f.member_group_id)}
+                        button={
+                          // Its own button: saving also dismisses the follow-up.
+                          canEditFor(f.member_group_id) && (
+                            <button type="button" onClick={() => setOutreachForFollowUp(f)} className={OUTREACH_BUTTON}>
+                              Outreach
+                            </button>
+                          )
+                        }
+                      >
+                        <p className="text-xs text-[#6a1b7a]">
+                          Your follow-up is due {f.follow_up_due ? formatIsoDate(f.follow_up_due) : "—"}
+                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => setOutreachForFollowUp(f)}
-                            className="shrink-0 rounded-md bg-brand px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-brand-dark"
+                            onClick={() => setViewingEntry(f)}
+                            className="rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold text-[#6a1b7a] border border-[#8e44ad] hover:bg-[#f3e5f5]"
                           >
-                            Outreach
+                            View original entry
                           </button>
-                        )}
-                      </div>
+                          {f.servant_id === currentUserId && (
+                            <button
+                              type="button"
+                              onClick={() => handleDismissFollowUp(f.id)}
+                              disabled={dismissPending}
+                              className="rounded-md bg-white px-2.5 py-1 text-[11px] font-semibold text-[#666] border border-[#ddd] hover:bg-[#f5f5f5] disabled:opacity-60"
+                            >
+                              Dismiss
+                            </button>
+                          )}
+                        </div>
+                      </YouthCard>
                     );
                   })}
                 </div>

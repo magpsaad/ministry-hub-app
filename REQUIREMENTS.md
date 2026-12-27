@@ -550,7 +550,7 @@ The Dashboard's Actions Needed section (§6.3) merges four independently-compute
 
 **4. Birthday** (green; owner-requested 27 Dec 2026) — the same card as in the Birthdays panel, repeated in the signed-in person's own list for the youths assigned to them. Nobody sees another servant's birthdays here.
 
-**Lists**: each servant's cards sit in a list that expands and collapses, with its card count, plus one Expand all / Collapse all button. All start collapsed except the signed-in servant's own; for a Coordinator, General Coordinator or System Admin all start collapsed. Choices are remembered until the sign-in ends, like the panels.
+**Lists**: each servant's cards sit in a list that expands and collapses, with its card count, plus one Expand all / Collapse all button. All start collapsed except the signed-in person's own, whatever their role. Every card has the same layout: name (with the proximity badge on amber and light orange cards) across the top, Outreach bottom right. Choices are remembered until the sign-in ends, like the panels.
 
 All respect "My Assigned List" (§6.2), filtering on each type's own relevant servant (`assigned_servant_id` for Outreach Needed/Missed Last Service/Newly Assigned, `servant_id` for Follow-up Due). Visitors are excluded from Outreach Needed (confirmed) — Newly Assigned and Follow-up Due are naturally scoped to whoever was actually assigned/outreached regardless of visitor status, since those are direct servant actions, not the trailing-12-months algorithm.
 
