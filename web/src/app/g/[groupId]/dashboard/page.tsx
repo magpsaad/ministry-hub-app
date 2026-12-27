@@ -118,6 +118,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ grou
           startOpen={startOpen}
           servantTeam={servantTeam}
           isGeneralCoordinator={(access?.isGeneralCoordinator || access?.isAdmin) ?? false}
+          isCoordinator={(access?.isCoordinator || access?.isAdmin) ?? false}
           servantAbsenceWeeks={settings.servant_absence_weeks}
           servantQuietDays={settings.servant_quiet_days}
           askBirthday={shouldAskBirthday(access, profile)}
@@ -204,6 +205,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ grou
         startOpen={startOpen}
         servantTeam={servantTeam}
         isGeneralCoordinator={(access?.isGeneralCoordinator || access?.isAdmin) ?? false}
+        isCoordinator={(access?.isCoordinator || access?.isAdmin) ?? false}
         servantAbsenceWeeks={settings.servant_absence_weeks}
         servantQuietDays={settings.servant_quiet_days}
         askBirthday={shouldAskBirthday(access, profile)}

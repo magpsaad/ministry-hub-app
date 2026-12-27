@@ -13,6 +13,7 @@ import { useMyAssigned } from "@/components/MyAssignedContext";
 import { useCohortFilter } from "@/components/CohortFilter";
 import { memberPhotoUrl } from "@/lib/storage";
 import { CollapsibleSection } from "@/components/CollapsibleSection";
+import { setSessionString, useSessionString } from "@/components/useSessionFlag";
 import { AssignServantSelect } from "@/components/members/AssignServantSelect";
 import { MemberDetailLink } from "@/components/members/MemberDetailLink";
 import { OutreachQuickLink } from "@/components/outreach/OutreachQuickLink";
@@ -103,8 +104,12 @@ function Avatar({ photoUrl, fullName }: { photoUrl: string | null; fullName: str
 type ActionsNeededCard =
   | { kind: "outreach"; sortKey: string; data: ActionsNeededMember }
   | { kind: "missed_last"; sortKey: string; data: MissedLastServiceMember }
+  | { kind: "birthday"; sortKey: string; data: BirthdayMember }
   | { kind: "newly_assigned"; sortKey: string; data: NewlyAssignedMember }
   | { kind: "follow_up"; sortKey: string; data: FollowUpDueEntry };
+
+/** The Actions Needed list of youths with no servant. */
+const UNASSIGNED = "unassigned";
 
 export function DashboardInteractive({
   groupId,
@@ -137,6 +142,7 @@ export function DashboardInteractive({
   startOpen = DEFAULT_START_OPEN,
   servantTeam = [],
   isGeneralCoordinator = false,
+  isCoordinator = false,
   servantAbsenceWeeks = 3,
   servantQuietDays = 15,
   askBirthday = false,
@@ -189,6 +195,9 @@ export function DashboardInteractive({
   isGeneralCoordinator?: boolean;
   servantAbsenceWeeks?: number;
   servantQuietDays?: number;
+  /** Any Coordinator, General Coordinator or System Admin: their Actions
+   * Needed lists all start collapsed. */
+  isCoordinator?: boolean;
   /** The one-time "When is your birthday?" card (0116). */
   askBirthday?: boolean;
   /** This sign-in: panels opened or closed are remembered until it ends. */
@@ -299,8 +308,20 @@ export function DashboardInteractive({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- inCohort follows `cohort`
     [followUpsDue, applyFilter, currentUserId, cohort],
   );
+  // Owner-requested (27 Dec 2026): the signed-in person's own youths'
+  // birthdays show again in their Actions Needed list, for whoever doesn't
+  // look at the Birthdays panel. Never anyone else's.
+  const myBirthdays = useMemo(
+    () => birthdays.filter((m) => inCohort(m.group_id) && m.assigned_servant_id === currentUserId),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- inCohort follows `cohort`
+    [birthdays, currentUserId, cohort],
+  );
   const totalActionsNeeded =
-    visibleOutreachNeeded.length + visibleMissedLast.length + visibleNewlyAssigned.length + visibleFollowUps.length;
+    visibleOutreachNeeded.length +
+    visibleMissedLast.length +
+    visibleNewlyAssigned.length +
+    visibleFollowUps.length +
+    myBirthdays.length;
 
   // Owner-requested (15 Oct 2026): a summary line under each panel's title,
   // shown expanded or collapsed, like My Servants Team's -- never a part
@@ -340,6 +361,7 @@ export function DashboardInteractive({
   if (myMissed > 0) myParts.push(`${myMissed} missed last service`);
   if (myNew > 0) myParts.push(`${myNew} assigned to you`);
   if (myFollowUps > 0) myParts.push(`${myFollowUps} need${myFollowUps === 1 ? "s" : ""} follow-up${myFollowUps === 1 ? "" : "s"}`);
+  if (myBirthdays.length > 0) myParts.push(`${myBirthdays.length} birthday${myBirthdays.length === 1 ? "" : "s"}`);
   const actionsSummary = (
     <>
       <div>{actionsTop.join(", ") || "Nothing needs action right now"}</div>
@@ -348,26 +370,105 @@ export function DashboardInteractive({
   );
 
   const actionsNeededByServant = useMemo(() => {
-    const groups = new Map<string, ActionsNeededCard[]>();
-    const push = (key: string, card: ActionsNeededCard) => {
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key)!.push(card);
+    const lists = new Map<string, { id: string; name: string; cards: ActionsNeededCard[] }>();
+    const push = (id: string | null, name: string | null, card: ActionsNeededCard) => {
+      const key = id ?? UNASSIGNED;
+      if (!lists.has(key)) lists.set(key, { id: key, name: id ? (name ?? "Unknown") : "Unassigned", cards: [] });
+      lists.get(key)!.cards.push(card);
     };
     for (const m of visibleOutreachNeeded) {
-      push(m.assignedServantName ?? "Unassigned", { kind: "outreach", sortKey: m.full_name, data: m });
+      push(m.assigned_servant_id, m.assignedServantName, { kind: "outreach", sortKey: m.full_name, data: m });
     }
     for (const m of visibleMissedLast) {
-      push(m.assignedServantName ?? "Unassigned", { kind: "missed_last", sortKey: m.full_name, data: m });
+      push(m.assigned_servant_id, m.assignedServantName, { kind: "missed_last", sortKey: m.full_name, data: m });
+    }
+    for (const m of myBirthdays) {
+      push(m.assigned_servant_id, m.assigned_servant?.full_name ?? null, { kind: "birthday", sortKey: m.full_name, data: m });
     }
     for (const m of visibleNewlyAssigned) {
-      push(m.assignedServantName, { kind: "newly_assigned", sortKey: m.full_name, data: m });
+      push(m.assigned_servant_id, m.assignedServantName, { kind: "newly_assigned", sortKey: m.full_name, data: m });
     }
     for (const f of visibleFollowUps) {
-      push(f.servant_name, { kind: "follow_up", sortKey: f.member_name, data: f });
+      push(f.servant_id, f.servant_name, { kind: "follow_up", sortKey: f.member_name, data: f });
     }
-    for (const cards of groups.values()) cards.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
-    return Array.from(groups.entries()).sort(([a], [b]) => (a === "Unassigned" ? 1 : b === "Unassigned" ? -1 : a.localeCompare(b)));
-  }, [visibleOutreachNeeded, visibleMissedLast, visibleNewlyAssigned, visibleFollowUps]);
+    for (const l of lists.values()) l.cards.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+    return Array.from(lists.values()).sort((a, b) =>
+      a.id === UNASSIGNED ? 1 : b.id === UNASSIGNED ? -1 : a.name.localeCompare(b.name),
+    );
+  }, [visibleOutreachNeeded, visibleMissedLast, myBirthdays, visibleNewlyAssigned, visibleFollowUps]);
+
+  // Owner-requested (27 Dec 2026): each servant's list expands and collapses.
+  // All start collapsed except the signed-in servant's own; a coordinator's
+  // all start collapsed. Remembered until the sign-in ends, like the panels.
+  const listsKey = `actions-lists:${signInKey}:${groupId}`;
+  const storedLists = useSessionString(listsKey);
+  const listChoices = useMemo<Record<string, boolean>>(() => {
+    try {
+      return storedLists ? (JSON.parse(storedLists) as Record<string, boolean>) : {};
+    } catch {
+      return {};
+    }
+  }, [storedLists]);
+  const isListExpanded = (id: string) => listChoices[id] ?? (!isCoordinator && id === currentUserId);
+  const setLists = (ids: string[], expanded: boolean) =>
+    setSessionString(listsKey, JSON.stringify({ ...listChoices, ...Object.fromEntries(ids.map((id) => [id, expanded])) }));
+  const allListsExpanded = actionsNeededByServant.every((l) => isListExpanded(l.id));
+
+  // The same card in Birthdays and, for the signed-in person's own youths,
+  // in Actions Needed (owner-requested 27 Dec 2026).
+  const birthdayCard = (m: BirthdayMember) => {
+    const photoUrl = memberPhotoUrl(m.photo_path);
+    return (
+      <div key={`birthday-${m.id}`} className="rounded-lg bg-[#e2f0d9] border-l-4 border-[#28a745] p-3 flex items-center gap-3">
+        <Avatar photoUrl={photoUrl} fullName={m.full_name} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <MemberDetailLink
+              groups={combinedGroups}
+              groupLabel={groupLabel}
+              memberId={m.id}
+              groupId={groupId}
+              universities={universities} universityLabel={universityLabel} programLabel={programLabel}
+              servants={servants}
+              memberLabel={memberLabel}
+              canDelete={canDelete}
+              canEdit={canEditFor(m.group_id)}
+              currentUserName={currentUserName}
+              className="font-semibold text-brand hover:underline text-left truncate"
+            >
+              {m.full_name}
+            </MemberDetailLink>
+            <span className="text-[#28a745] font-medium text-sm shrink-0">
+              {formatBirthdayDate(m.date_of_birth)}
+            </span>
+          </div>
+          {/* Owner-requested (28 Nov 2026): the university on its own
+              line (just the name, no label), and "Servant" instead
+              of "Assigned Servant".
+              Long names clip at the edge (no "…"). */}
+          {m.university && (
+            <p className="text-xs text-[#666] overflow-hidden whitespace-nowrap">
+              {m.university.name}
+            </p>
+          )}
+          <p className="text-xs text-[#666]">
+            {L.servant}: {m.assigned_servant?.full_name ?? `No assigned ${L.servantLower}`}
+          </p>
+        </div>
+        {canEditFor(m.group_id) && (
+          <OutreachQuickLink
+            memberId={m.id}
+            memberName={m.full_name}
+            memberPhone={m.phone}
+            memberLabel={memberLabel}
+            groupId={groupId}
+            currentUserName={currentUserName}
+            className="shrink-0 rounded-md bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-dark"
+          />
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="mt-4 space-y-6">
@@ -437,59 +538,7 @@ export function DashboardInteractive({
           </p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {filteredBirthdays.map((m) => {
-              const photoUrl = memberPhotoUrl(m.photo_path);
-              return (
-                <div key={m.id} className="rounded-lg bg-[#e2f0d9] border-l-4 border-[#28a745] p-3 flex items-center gap-3">
-                  <Avatar photoUrl={photoUrl} fullName={m.full_name} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <MemberDetailLink
-                        groups={combinedGroups}
-                        groupLabel={groupLabel}
-                        memberId={m.id}
-                        groupId={groupId}
-                        universities={universities} universityLabel={universityLabel} programLabel={programLabel}
-                        servants={servants}
-                        memberLabel={memberLabel}
-                        canDelete={canDelete}
-                        canEdit={canEditFor(m.group_id)}
-                        currentUserName={currentUserName}
-                        className="font-semibold text-brand hover:underline text-left truncate"
-                      >
-                        {m.full_name}
-                      </MemberDetailLink>
-                      <span className="text-[#28a745] font-medium text-sm shrink-0">
-                        {formatBirthdayDate(m.date_of_birth)}
-                      </span>
-                    </div>
-                    {/* Owner-requested (28 Nov 2026): the university on its own
-                        line (just the name, no label), and "Servant" instead
-                        of "Assigned Servant".
-                        Long names clip at the edge (no "…"). */}
-                    {m.university && (
-                      <p className="text-xs text-[#666] overflow-hidden whitespace-nowrap">
-                        {m.university.name}
-                      </p>
-                    )}
-                    <p className="text-xs text-[#666]">
-                      {L.servant}: {m.assigned_servant?.full_name ?? `No assigned ${L.servantLower}`}
-                    </p>
-                  </div>
-                  {canEditFor(m.group_id) && (
-                    <OutreachQuickLink
-                      memberId={m.id}
-                      memberName={m.full_name}
-                      memberPhone={m.phone}
-                      memberLabel={memberLabel}
-                      groupId={groupId}
-                      currentUserName={currentUserName}
-                      className="shrink-0 rounded-md bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-dark"
-                    />
-                  )}
-                </div>
-              );
-            })}
+            {filteredBirthdays.map((m) => birthdayCard(m))}
           </div>
         )}
       </CollapsibleSection>
@@ -588,71 +637,126 @@ export function DashboardInteractive({
         {totalActionsNeeded === 0 ? (
           <p className="text-sm text-[#666]">No outstanding Actions.</p>
         ) : (
-          <div className="space-y-4">
-            {actionsNeededByServant.map(([servantName, cards]) => (
-              <div key={servantName}>
-                <h3 className="text-sm font-bold text-brand mb-2">{servantName}</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className="space-y-2">
+            {actionsNeededByServant.length > 1 && (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setLists(actionsNeededByServant.map((l) => l.id), !allListsExpanded)}
+                  className="text-xs font-semibold text-brand hover:underline"
+                >
+                  {allListsExpanded ? "Collapse all" : "Expand all"}
+                </button>
+              </div>
+            )}
+            {actionsNeededByServant.map(({ id, name, cards }) => (
+              <div key={id}>
+                <h3>
+                  <button
+                    type="button"
+                    aria-expanded={isListExpanded(id)}
+                    onClick={() => setLists([id], !isListExpanded(id))}
+                    className="flex w-full items-center justify-between gap-3 rounded-md bg-[#f5f7fa] px-3 py-2 text-left text-sm font-bold text-brand hover:bg-[#e9edf3]"
+                  >
+                    <span className="min-w-0">
+                      {name} <span className="font-normal text-[#666]">({cards.length})</span>
+                    </span>
+                    <span aria-hidden className="shrink-0 text-base leading-none text-[#333]">
+                      {isListExpanded(id) ? "−" : "+"}
+                    </span>
+                  </button>
+                </h3>
+                {isListExpanded(id) && (
+                <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {cards.map((card) => {
+                    if (card.kind === "birthday") return birthdayCard(card.data);
+
                     if (card.kind === "outreach" || card.kind === "missed_last") {
                       const m = card.data;
-                      const missed = card.kind === "missed_last" ? card.data : null;
                       const photoUrl = memberPhotoUrl(m.photo_path);
+                      const nameLink = (
+                        <MemberDetailLink
+                          groups={combinedGroups}
+                          groupLabel={groupLabel}
+                          memberId={m.id}
+                          groupId={groupId}
+                          universities={universities} universityLabel={universityLabel} programLabel={programLabel}
+                          servants={servants}
+                          memberLabel={memberLabel}
+                          canDelete={canDelete}
+                          canEdit={canEditFor(m.group_id)}
+                          currentUserName={currentUserName}
+                          className="font-semibold text-brand hover:underline text-left truncate block"
+                        >
+                          {m.full_name}
+                        </MemberDetailLink>
+                      );
+                      const lastOutreach = `Last outreach: ${m.lastOutreachDate ? formatDateTimeInZone(m.lastOutreachDate, timeZone, { year: "numeric", month: "short", day: "numeric" }) : "Never"}`;
+                      // Owner-reported: Outreach was tucked below the text on
+                      // the left, unlike Birthdays' Outreach button, which
+                      // always sits on the right -- matched to it here.
+                      const outreachButton = canEditFor(m.group_id) && (
+                        <OutreachQuickLink
+                          memberId={m.id}
+                          memberName={m.full_name}
+                          memberPhone={m.phone}
+                          memberLabel={memberLabel}
+                          groupId={groupId}
+                          currentUserName={currentUserName}
+                          className="shrink-0 rounded-md bg-brand px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-brand-dark"
+                        />
+                      );
+                      if (card.kind === "missed_last") {
+                        const { cameOn, missedOn, proximity } = card.data;
+                        // Light orange, not the long absence's amber, and the
+                        // proximity right of the name (owner-requested 27 Dec
+                        // 2026). Name and chip have the card's full width, so
+                        // names aren't cut short on phones.
+                        return (
+                          <div
+                            key={`missed-${m.id}`}
+                            className="rounded-lg bg-[#ffd3a3] border-l-4 border-[#dc3545] p-3 flex items-center gap-3"
+                          >
+                            <Avatar photoUrl={photoUrl} fullName={m.full_name} />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2">
+                                {nameLink}
+                                {proximityEnabled && (
+                                  <span
+                                    className={`shrink-0 rounded-full border border-current px-2 py-px text-[11px] font-semibold ${PROXIMITY_BADGE[proximity]}`}
+                                  >
+                                    {proximity}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="mt-0.5 flex items-center gap-3">
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-xs text-[#721c24]">
+                                    Came {formatDateKey(cameOn, { month: "short", day: "numeric" })}, missed{" "}
+                                    {formatDateKey(missedOn, { month: "short", day: "numeric" })}
+                                  </p>
+                                  <p className="text-xs text-[#444]">{lastOutreach}</p>
+                                </div>
+                                {outreachButton}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      }
                       return (
                         <div
                           key={`outreach-${m.id}`}
-                          // Light orange = missed just the last service
-                          // (owner-requested 27 Dec 2026), amber = long absence.
-                          className={`rounded-lg border-l-4 border-[#dc3545] p-3 flex items-center gap-3 ${missed ? "bg-[#ffd3a3]" : "bg-[#fff3cd]"}`}
+                          className="rounded-lg bg-[#fff3cd] border-l-4 border-[#dc3545] p-3 flex items-center gap-3"
                         >
                           <Avatar photoUrl={photoUrl} fullName={m.full_name} />
                           <div className="min-w-0 flex-1">
-                            <MemberDetailLink
-                              groups={combinedGroups}
-                              groupLabel={groupLabel}
-                              memberId={m.id}
-                              groupId={groupId}
-                              universities={universities} universityLabel={universityLabel} programLabel={programLabel}
-                              servants={servants}
-                              memberLabel={memberLabel}
-                              canDelete={canDelete}
-                              canEdit={canEditFor(m.group_id)}
-                              currentUserName={currentUserName}
-                              className="font-semibold text-brand hover:underline text-left truncate block"
-                            >
-                              {m.full_name}
-                            </MemberDetailLink>
+                            {nameLink}
                             <p className="text-xs text-[#721c24]">
-                              {card.kind === "missed_last"
-                                ? `Came ${formatDateKey(card.data.cameOn, { month: "short", day: "numeric" })}, missed ${formatDateKey(card.data.missedOn, { month: "short", day: "numeric" })}`
-                                : `Absent for ${card.data.currentConsecutiveAbsences} week${card.data.currentConsecutiveAbsences === 1 ? "" : "s"}`}
+                              Absent for {card.data.currentConsecutiveAbsences} week{card.data.currentConsecutiveAbsences === 1 ? "" : "s"}
                             </p>
-                            {missed && proximityEnabled && (
-                              <span
-                                className={`my-0.5 inline-block rounded-full border border-current px-2.5 py-0.5 text-[11px] font-semibold ${PROXIMITY_BADGE[missed.proximity]}`}
-                              >
-                                {missed.proximity}
-                              </span>
-                            )}
-                            <p className={`text-xs ${missed ? "text-[#444]" : "text-[#666]"}`}>
-                              Last outreach: {m.lastOutreachDate ? formatDateTimeInZone(m.lastOutreachDate, timeZone, { year: "numeric", month: "short", day: "numeric" }) : "Never"}
-                            </p>
+                            <p className="text-xs text-[#666]">{lastOutreach}</p>
                           </div>
-                          {/* Owner-reported: Outreach was tucked below the
-                              text on the left, unlike Birthdays' Outreach
-                              button, which always sits on the right --
-                              matched to that same placement here. */}
-                          {canEditFor(m.group_id) && (
-                            <OutreachQuickLink
-                              memberId={m.id}
-                              memberName={m.full_name}
-                              memberPhone={m.phone}
-                              memberLabel={memberLabel}
-                              groupId={groupId}
-                              currentUserName={currentUserName}
-                              className="shrink-0 rounded-md bg-brand px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-brand-dark"
-                            />
-                          )}
+                          {outreachButton}
                         </div>
                       );
                     }
@@ -795,6 +899,7 @@ export function DashboardInteractive({
                     );
                   })}
                 </div>
+                )}
               </div>
             ))}
           </div>
@@ -868,7 +973,7 @@ export function DashboardInteractive({
                   ×
                 </button>
               </div>
-              <p className="text-sm text-[#666] mb-2">This section surfaces {missedLastServiceOn ? "four" : "three"} kinds of cards, grouped by {L.servantLower}:</p>
+              <p className="text-sm text-[#666] mb-2">This section surfaces these kinds of cards, grouped by {L.servantLower}. Tap a name to expand or collapse their list:</p>
               <ul className="list-disc pl-5 text-sm text-[#333] space-y-2 mb-4">
                 <li>
                   <strong>Outreach Needed</strong> (amber) — a {memberLabel.toLowerCase()} currently on a
@@ -892,6 +997,10 @@ export function DashboardInteractive({
                 <li>
                   <strong>Follow-up Due</strong> (mauve) — a reminder you set on a past outreach entry, now due.
                   Dismiss it once you&rsquo;ve followed up.
+                </li>
+                <li>
+                  <strong>Birthday</strong> (green) — a birthday of a {memberLabel.toLowerCase()} assigned to you, the
+                  same card as in {panelNames.birthdays}. You only see your own.
                 </li>
               </ul>
               <p className="text-xs text-[#666] mb-1 font-semibold">
