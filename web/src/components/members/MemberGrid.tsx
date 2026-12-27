@@ -6,14 +6,8 @@ import { MemberDetailLink } from "./MemberDetailLink";
 import { MemberAttendanceLink } from "@/components/attendance/MemberAttendanceLink";
 import { PhoneLink } from "@/components/PhoneLink";
 import { memberPhotoUrl } from "@/lib/storage";
+import { PROXIMITY_BADGE } from "@/lib/proximity-badge";
 import { ALL_COHORTS_GROUP_ID } from "@/lib/allCohorts";
-
-const PROXIMITY_BADGE: Record<string, string> = {
-  Local: "bg-[#d1ecf1] text-[#0c5460]",
-  Regional: "bg-[#fff3cd] text-[#856404]",
-  Abroad: "bg-[#f8d7da] text-[#721c24]",
-  Unknown: "bg-[#e2e3e5] text-[#383d41]",
-};
 
 export function MemberGrid({
   members,

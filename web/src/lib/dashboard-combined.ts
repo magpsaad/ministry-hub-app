@@ -11,9 +11,11 @@ import {
 } from "@/lib/dashboard";
 import {
   computeActionsNeeded,
+  computeMissedLastService,
   getActionsNeededConfig,
   type ActionsNeededInputMember,
   type ActionsNeededMember,
+  type MissedLastServiceMember,
 } from "@/lib/actions-needed";
 import { toFollowUpDueEntry, type FollowUpDueEntry, type FollowUpDueRow } from "@/lib/outreach";
 import { buildServantOptions, type ServantOption, type ServantRoleRow } from "@/lib/servants";
@@ -23,6 +25,7 @@ export type CombinedDashboardData = {
   birthdays: BirthdayMember[];
   unassigned: UnassignedMember[];
   actionsNeeded: ActionsNeededMember[];
+  missedLastService: MissedLastServiceMember[];
   newlyAssigned: NewlyAssignedMember[];
   followUpsDue: FollowUpDueEntry[];
   servants: ServantOption[];
@@ -59,6 +62,7 @@ export async function getCombinedDashboardData(groupIds: string[]): Promise<Comb
       birthdays: [],
       unassigned: [],
       actionsNeeded: [],
+      missedLastService: [],
       newlyAssigned: [],
       followUpsDue: [],
       servants: [],
@@ -164,5 +168,17 @@ export async function getCombinedDashboardData(groupIds: string[]): Promise<Comb
     settings.timezone,
   );
 
-  return { statsData, birthdays, unassigned, actionsNeeded, newlyAssigned, followUpsDue, servants };
+  const missedLastService = settings.missed_last_service_cards
+    ? computeMissedLastService(
+        members,
+        attendance,
+        outreach,
+        actionsNeeded,
+        settings.service_weekday,
+        settings.proximity_enabled,
+        settings.timezone,
+      )
+    : [];
+
+  return { statsData, birthdays, unassigned, actionsNeeded, missedLastService, newlyAssigned, followUpsDue, servants };
 }

@@ -946,6 +946,40 @@ export function ActionsNeededConfigInteractive({
         ))}
       </div>
 
+      {/* Owner-requested (27 Dec 2026, migration 0137). */}
+      <div className="border border-[#f0f0f0] rounded-lg p-4 mt-4">
+        <h3 className="flex items-center gap-1.5 text-sm font-bold text-brand mb-3">
+          Missed last service
+          <InfoTip title="Missed last service" className="[&_svg]:h-4 [&_svg]:w-4">
+            <p>
+              A light orange card on the Dashboard for each {appSettings.member_label.toLowerCase()} who came to the
+              previous service but missed the last one, and a line about them in the weekly recap. The card shows from
+              the day after the service until someone logs an outreach entry, or the next service day.
+            </p>
+          </InfoTip>
+        </h3>
+        {appSettingsError && <p className="mb-2 text-sm text-[#dc3545]">{appSettingsError}</p>}
+        <label className="flex items-center gap-2 text-sm text-[#333] mb-3">
+          <input
+            type="checkbox"
+            checked={appSettings.missed_last_service_cards}
+            onChange={(e) => updateAppField("missed_last_service_cards", e.target.checked)}
+          />
+          Prompt for outreach after one missed service
+        </label>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={handleSaveAppSettings}
+            disabled={pending}
+            className="rounded-md bg-brand px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
+          >
+            Save
+          </button>
+          {appSettingsSaved && <span className="text-xs text-[#155724]">Saved.</span>}
+        </div>
+      </div>
+
       {/* Owner-requested (15 Oct 2026, migration 0116): the Dashboard's
           My Servants Team cards have their own thresholds. */}
       <div className="border border-[#f0f0f0] rounded-lg p-4 mt-4">

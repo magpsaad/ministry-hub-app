@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import type { AttendanceBundle } from "@/lib/attendance";
+import { PROXIMITY_BADGE } from "@/lib/proximity-badge";
 import type { University } from "@/lib/universities";
 import type { ServantOption } from "@/lib/servants";
 import type { GroupSummary } from "@/lib/groups";
@@ -31,13 +32,6 @@ export type AttendanceMemberRecordContext = {
   canEditAll: boolean;
   editableGroupIds: string[];
   currentUserName: string;
-};
-
-const PROXIMITY_BADGE: Record<string, string> = {
-  Local: "bg-[#d1ecf1] text-[#0c5460]",
-  Regional: "bg-[#fff3cd] text-[#856404]",
-  Abroad: "bg-[#f8d7da] text-[#721c24]",
-  Unknown: "bg-[#e2e3e5] text-[#383d41]",
 };
 
 const STATUS_RANK: Record<"Present" | "Absent" | "Never Attended", number> = {

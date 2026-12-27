@@ -4,7 +4,8 @@ import { fetchAllRows } from "@/lib/pagination";
 import { getAppSettings } from "@/lib/app-settings";
 import { getActiveMinistry } from "@/lib/ministry-context";
 import { cachedActionsNeededConfig } from "@/lib/ministry-cache";
-import { shiftDateKey, todayInZone } from "@/lib/timezone";
+import { isOnServiceWeekday } from "@/lib/attendance-window";
+import { dateKeyInZone, shiftDateKey, todayInZone } from "@/lib/timezone";
 
 export type ActionsNeededMember = {
   id: string;
@@ -18,6 +19,26 @@ export type ActionsNeededMember = {
   currentConsecutiveAbsences: number;
   lastOutreachDate: string | null;
   group_id: string;
+};
+
+/** A youth who came to their class's previous service but missed the last
+ * one (owner-requested 27 Dec 2026, migration 0137). */
+export type MissedLastServiceMember = Pick<
+  ActionsNeededMember,
+  | "id"
+  | "full_name"
+  | "photo_path"
+  | "phone"
+  | "assigned_servant_id"
+  | "assignedServantName"
+  | "proximity"
+  | "lastOutreachDate"
+  | "group_id"
+> & {
+  /** "YYYY-MM-DD": the class's previous service, which they came to. */
+  cameOn: string;
+  /** "YYYY-MM-DD": the last service, which they missed. */
+  missedOn: string;
 };
 
 type ConfigRow = { proximity: string; min_presence_count: number; min_absence_weeks: number; min_outreach_weeks: number };
@@ -41,8 +62,12 @@ export const getActionsNeededConfig = cache(async (): Promise<ConfigRow[]> =>
  * whether their outreach is stale (never, or older than that proximity's
  * min_outreach_weeks). Flagged iff all three thresholds hold at once, per
  * the member's proximity-based config.
+ *
+ * `missedLastService` (0137) comes from the same rows, no extra read.
  */
-export async function getActionsNeeded(groupId: string): Promise<ActionsNeededMember[]> {
+export async function getActionsNeeded(
+  groupId: string,
+): Promise<{ longAbsent: ActionsNeededMember[]; missedLastService: MissedLastServiceMember[] }> {
   const supabase = await createClient();
 
   // Paged: a single read stops at PostgREST's 1,000-row cap (21 Nov 2026,
@@ -64,7 +89,7 @@ export async function getActionsNeeded(groupId: string): Promise<ActionsNeededMe
   ]);
 
   const activeNonVisitors = (members as unknown as ActionsNeededInputMember[]).filter((m) => !m.is_visitor);
-  if (activeNonVisitors.length === 0) return [];
+  if (activeNonVisitors.length === 0) return { longAbsent: [], missedLastService: [] };
   const memberIds = activeNonVisitors.map((m) => m.id);
 
   // One all-time attendance read (paged -- a cohort easily exceeds
@@ -111,7 +136,7 @@ export async function getActionsNeeded(groupId: string): Promise<ActionsNeededMe
   const allPresentRows = allPresentRowsRaw.filter((r) => r.member_id && idSet.has(r.member_id));
   const outreachRows = outreachRowsRaw.filter((r) => idSet.has(r.member_id));
 
-  return computeActionsNeeded(
+  const longAbsent = computeActionsNeeded(
     activeNonVisitors.map((m) => ({ ...m, group_id: groupId })),
     allPresentRows,
     outreachRows,
@@ -120,6 +145,19 @@ export async function getActionsNeeded(groupId: string): Promise<ActionsNeededMe
     appSettings.actions_needed_lookback_months,
     appSettings.timezone,
   );
+  const missedLastService = appSettings.missed_last_service_cards
+    ? computeMissedLastService(
+        // Visitors too: one marked present shows the class took attendance.
+        (members as unknown as ActionsNeededInputMember[]).map((m) => ({ ...m, group_id: groupId })),
+        allPresentRowsRaw,
+        outreachRows,
+        longAbsent,
+        appSettings.service_weekday,
+        appSettings.proximity_enabled,
+        appSettings.timezone,
+      )
+    : [];
+  return { longAbsent, missedLastService };
 }
 
 /** A youth as computeActionsNeeded() needs them (the select above). */
@@ -219,5 +257,77 @@ export function computeActionsNeeded(
     }
   }
 
+  return results;
+}
+
+/**
+ * Owner-requested (27 Dec 2026, migration 0137): youths who came to their
+ * class's previous service but missed the last one. Same rule as the weekly
+ * recap's missed_last_service() in the database -- change both together.
+ *
+ * - The last service is the latest service weekday BEFORE today: nobody is
+ *   flagged while attendance is still being taken, and the next service day
+ *   clears the cards.
+ * - A class that took no attendance that day is skipped. Its previous
+ *   service is the last one it did take attendance on, so a cancelled week
+ *   hides nobody.
+ * - Outreach logged on the missed day or later clears the card.
+ * - A youth already flagged by the long-absence rule keeps just that card.
+ *
+ * `members` includes visitors (never flagged themselves); `outreachRows` is
+ * newest first.
+ */
+export function computeMissedLastService(
+  members: ActionsNeededInputMember[],
+  attendanceRows: { member_id: string | null; service_date: string }[],
+  outreachRows: { member_id: string; occurred_at: string }[],
+  longAbsent: { id: string }[],
+  serviceWeekday: number,
+  proximityEnabled: boolean,
+  timeZone: string,
+): MissedLastServiceMember[] {
+  const today = todayInZone(timeZone);
+  if (isOnServiceWeekday(today, serviceWeekday)) return [];
+  let missedOn = shiftDateKey(today, { days: -1 });
+  while (!isOnServiceWeekday(missedOn, serviceWeekday)) missedOn = shiftDateKey(missedOn, { days: -1 });
+
+  const groupOf = new Map(members.map((m) => [m.id, m.group_id]));
+  const tookAttendance = new Set<string>();
+  const previousService = new Map<string, string>();
+  const presentOn = new Set<string>();
+  for (const { member_id, service_date } of attendanceRows) {
+    const gid = member_id ? groupOf.get(member_id) : undefined;
+    if (!gid || service_date > missedOn) continue;
+    presentOn.add(`${member_id}|${service_date}`);
+    if (service_date === missedOn) tookAttendance.add(gid);
+    else if (service_date > (previousService.get(gid) ?? "") && isOnServiceWeekday(service_date, serviceWeekday))
+      previousService.set(gid, service_date);
+  }
+
+  const latestOutreach = new Map<string, string>();
+  for (const r of outreachRows) if (!latestOutreach.has(r.member_id)) latestOutreach.set(r.member_id, r.occurred_at);
+  const alreadyFlagged = new Set(longAbsent.map((m) => m.id));
+
+  const results: MissedLastServiceMember[] = [];
+  for (const m of members) {
+    const cameOn = previousService.get(m.group_id);
+    if (m.is_visitor || !cameOn || !tookAttendance.has(m.group_id) || alreadyFlagged.has(m.id)) continue;
+    if (!presentOn.has(`${m.id}|${cameOn}`) || presentOn.has(`${m.id}|${missedOn}`)) continue;
+    const lastOutreach = latestOutreach.get(m.id) ?? null;
+    if (lastOutreach && dateKeyInZone(lastOutreach, timeZone) >= missedOn) continue;
+    results.push({
+      id: m.id,
+      full_name: m.full_name,
+      photo_path: m.photo_path,
+      phone: m.phone,
+      assigned_servant_id: m.assigned_servant_id,
+      assignedServantName: m.assigned_servant?.full_name ?? null,
+      proximity: (proximityEnabled ? (m.university?.proximity ?? "Unknown") : "Local") as ActionsNeededMember["proximity"],
+      lastOutreachDate: lastOutreach,
+      group_id: m.group_id,
+      cameOn,
+      missedOn,
+    });
+  }
   return results;
 }

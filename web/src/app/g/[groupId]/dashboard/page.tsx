@@ -97,6 +97,8 @@ export default async function DashboardPage({ params }: { params: Promise<{ grou
           birthdayWindowDays={{ before: settings.birthday_window_days_before, after: settings.birthday_window_days_after }}
           unassigned={data.unassigned}
           actionsNeeded={data.actionsNeeded}
+          missedLastService={data.missedLastService}
+          missedLastServiceOn={settings.missed_last_service_cards}
           actionsNeededConfig={
             settings.proximity_enabled ? actionsNeededConfig : actionsNeededConfig.filter((c) => c.proximity === "Local")
           }
@@ -180,7 +182,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ grou
         birthdays={birthdays}
         birthdayWindowDays={{ before: settings.birthday_window_days_before, after: settings.birthday_window_days_after }}
         unassigned={unassigned}
-        actionsNeeded={actionsNeeded}
+        actionsNeeded={actionsNeeded.longAbsent}
+        missedLastService={actionsNeeded.missedLastService}
+        missedLastServiceOn={settings.missed_last_service_cards}
         actionsNeededConfig={
           settings.proximity_enabled ? actionsNeededConfig : actionsNeededConfig.filter((c) => c.proximity === "Local")
         }

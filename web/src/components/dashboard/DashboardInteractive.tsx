@@ -7,7 +7,7 @@ import Link from "next/link";
 import type { University } from "@/lib/universities";
 import type { ServantOption } from "@/lib/servants";
 import type { BirthdayMember, DashboardStatsData, NewlyAssignedMember, UnassignedMember } from "@/lib/dashboard";
-import type { ActionsNeededMember } from "@/lib/actions-needed";
+import type { ActionsNeededMember, MissedLastServiceMember } from "@/lib/actions-needed";
 import type { FollowUpDueEntry } from "@/lib/outreach";
 import { useMyAssigned } from "@/components/MyAssignedContext";
 import { useCohortFilter } from "@/components/CohortFilter";
@@ -33,7 +33,8 @@ import { dismissNewAssignmentAction } from "@/app/g/[groupId]/members/actions";
 import { dismissFollowUpAction } from "@/app/g/[groupId]/outreach/actions";
 import { useTimezone } from "@/components/TimezoneProvider";
 import { useRoleLabels } from "@/components/RoleLabelsProvider";
-import { formatDateTimeInZone } from "@/lib/timezone";
+import { formatDateKey, formatDateTimeInZone } from "@/lib/timezone";
+import { PROXIMITY_BADGE } from "@/lib/proximity-badge";
 import type { GroupSummary } from "@/lib/groups";
 import type { ServantTeamRow } from "@/lib/servant-team";
 import { DEFAULT_START_OPEN, dashboardPanelNames, type DashboardStartOpen } from "@/lib/dashboard-prefs";
@@ -101,6 +102,7 @@ function Avatar({ photoUrl, fullName }: { photoUrl: string | null; fullName: str
 
 type ActionsNeededCard =
   | { kind: "outreach"; sortKey: string; data: ActionsNeededMember }
+  | { kind: "missed_last"; sortKey: string; data: MissedLastServiceMember }
   | { kind: "newly_assigned"; sortKey: string; data: NewlyAssignedMember }
   | { kind: "follow_up"; sortKey: string; data: FollowUpDueEntry };
 
@@ -111,6 +113,8 @@ export function DashboardInteractive({
   birthdayWindowDays,
   unassigned,
   actionsNeeded,
+  missedLastService,
+  missedLastServiceOn,
   actionsNeededConfig,
   actionsNeededLookbackMonths,
   proximityEnabled,
@@ -144,6 +148,9 @@ export function DashboardInteractive({
   birthdayWindowDays: BirthdayWindowDays;
   unassigned: UnassignedMember[];
   actionsNeeded: ActionsNeededMember[];
+  /** Came to the class's previous service, missed the last one (0137). */
+  missedLastService: MissedLastServiceMember[];
+  missedLastServiceOn: boolean;
   actionsNeededConfig: ActionsNeededConfigRow[];
   actionsNeededLookbackMonths: number;
   proximityEnabled: boolean;
@@ -273,6 +280,11 @@ export function DashboardInteractive({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- inCohort follows `cohort`
     [actionsNeeded, applyFilter, currentUserId, cohort],
   );
+  const visibleMissedLast = useMemo(
+    () => missedLastService.filter((m) => inCohort(m.group_id) && (!applyFilter || m.assigned_servant_id === currentUserId)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- inCohort follows `cohort`
+    [missedLastService, applyFilter, currentUserId, cohort],
+  );
   // Owner-requested (24 Oct 2026): a "newly assigned to you" card is for that
   // servant only -- never shown to the group's other servants or coordinators.
   const visibleNewlyAssigned = useMemo(
@@ -287,7 +299,8 @@ export function DashboardInteractive({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- inCohort follows `cohort`
     [followUpsDue, applyFilter, currentUserId, cohort],
   );
-  const totalActionsNeeded = visibleOutreachNeeded.length + visibleNewlyAssigned.length + visibleFollowUps.length;
+  const totalActionsNeeded =
+    visibleOutreachNeeded.length + visibleMissedLast.length + visibleNewlyAssigned.length + visibleFollowUps.length;
 
   // Owner-requested (15 Oct 2026): a summary line under each panel's title,
   // shown expanded or collapsed, like My Servants Team's -- never a part
@@ -315,13 +328,16 @@ export function DashboardInteractive({
   const outreachCount = visibleOutreachNeeded.length;
   const actionsTop: string[] = [];
   if (outreachCount > 0) actionsTop.push(`${members(outreachCount)} need${outreachCount === 1 ? "s" : ""} outreach`);
+  if (visibleMissedLast.length > 0) actionsTop.push(`${outreachCount > 0 ? visibleMissedLast.length : members(visibleMissedLast.length)} missed last service`);
   // The second line is just this person's own.
   const myOutreach = actionsNeeded.filter((m) => inCohort(m.group_id) && m.assigned_servant_id === currentUserId).length;
+  const myMissed = missedLastService.filter((m) => inCohort(m.group_id) && m.assigned_servant_id === currentUserId).length;
   const myNew = newlyAssigned.filter((m) => inCohort(m.group_id) && m.assigned_servant_id === currentUserId).length;
   const myFollowUps = followUpsDue.filter((x) => inCohort(x.member_group_id) && x.servant_id === currentUserId).length;
   const firstName = currentUserName.split(" ")[0];
   const myParts: string[] = [];
   if (myOutreach > 0) myParts.push(`${myOutreach} need${myOutreach === 1 ? "s" : ""} your outreach`);
+  if (myMissed > 0) myParts.push(`${myMissed} missed last service`);
   if (myNew > 0) myParts.push(`${myNew} assigned to you`);
   if (myFollowUps > 0) myParts.push(`${myFollowUps} need${myFollowUps === 1 ? "s" : ""} follow-up${myFollowUps === 1 ? "" : "s"}`);
   const actionsSummary = (
@@ -340,6 +356,9 @@ export function DashboardInteractive({
     for (const m of visibleOutreachNeeded) {
       push(m.assignedServantName ?? "Unassigned", { kind: "outreach", sortKey: m.full_name, data: m });
     }
+    for (const m of visibleMissedLast) {
+      push(m.assignedServantName ?? "Unassigned", { kind: "missed_last", sortKey: m.full_name, data: m });
+    }
     for (const m of visibleNewlyAssigned) {
       push(m.assignedServantName, { kind: "newly_assigned", sortKey: m.full_name, data: m });
     }
@@ -348,7 +367,7 @@ export function DashboardInteractive({
     }
     for (const cards of groups.values()) cards.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
     return Array.from(groups.entries()).sort(([a], [b]) => (a === "Unassigned" ? 1 : b === "Unassigned" ? -1 : a.localeCompare(b)));
-  }, [visibleOutreachNeeded, visibleNewlyAssigned, visibleFollowUps]);
+  }, [visibleOutreachNeeded, visibleMissedLast, visibleNewlyAssigned, visibleFollowUps]);
 
   return (
     <div className="mt-4 space-y-6">
@@ -575,13 +594,16 @@ export function DashboardInteractive({
                 <h3 className="text-sm font-bold text-brand mb-2">{servantName}</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {cards.map((card) => {
-                    if (card.kind === "outreach") {
+                    if (card.kind === "outreach" || card.kind === "missed_last") {
                       const m = card.data;
+                      const missed = card.kind === "missed_last" ? card.data : null;
                       const photoUrl = memberPhotoUrl(m.photo_path);
                       return (
                         <div
                           key={`outreach-${m.id}`}
-                          className="rounded-lg bg-[#fff3cd] border-l-4 border-[#dc3545] p-3 flex items-center gap-3"
+                          // Light orange = missed just the last service
+                          // (owner-requested 27 Dec 2026), amber = long absence.
+                          className={`rounded-lg border-l-4 border-[#dc3545] p-3 flex items-center gap-3 ${missed ? "bg-[#ffd3a3]" : "bg-[#fff3cd]"}`}
                         >
                           <Avatar photoUrl={photoUrl} fullName={m.full_name} />
                           <div className="min-w-0 flex-1">
@@ -601,9 +623,18 @@ export function DashboardInteractive({
                               {m.full_name}
                             </MemberDetailLink>
                             <p className="text-xs text-[#721c24]">
-                              Absent for {m.currentConsecutiveAbsences} week{m.currentConsecutiveAbsences === 1 ? "" : "s"}
+                              {card.kind === "missed_last"
+                                ? `Came ${formatDateKey(card.data.cameOn, { month: "short", day: "numeric" })}, missed ${formatDateKey(card.data.missedOn, { month: "short", day: "numeric" })}`
+                                : `Absent for ${card.data.currentConsecutiveAbsences} week${card.data.currentConsecutiveAbsences === 1 ? "" : "s"}`}
                             </p>
-                            <p className="text-xs text-[#666]">
+                            {missed && proximityEnabled && (
+                              <span
+                                className={`my-0.5 inline-block rounded-full border border-current px-2.5 py-0.5 text-[11px] font-semibold ${PROXIMITY_BADGE[missed.proximity]}`}
+                              >
+                                {missed.proximity}
+                              </span>
+                            )}
+                            <p className={`text-xs ${missed ? "text-[#444]" : "text-[#666]"}`}>
                               Last outreach: {m.lastOutreachDate ? formatDateTimeInZone(m.lastOutreachDate, timeZone, { year: "numeric", month: "short", day: "numeric" }) : "Never"}
                             </p>
                           </div>
@@ -837,7 +868,7 @@ export function DashboardInteractive({
                   ×
                 </button>
               </div>
-              <p className="text-sm text-[#666] mb-2">This section surfaces three kinds of cards, grouped by {L.servantLower}:</p>
+              <p className="text-sm text-[#666] mb-2">This section surfaces {missedLastServiceOn ? "four" : "three"} kinds of cards, grouped by {L.servantLower}:</p>
               <ul className="list-disc pl-5 text-sm text-[#333] space-y-2 mb-4">
                 <li>
                   <strong>Outreach Needed</strong> (amber) — a {memberLabel.toLowerCase()} currently on a
@@ -846,6 +877,13 @@ export function DashboardInteractive({
                   moment they attend again or any {L.servantLower} logs a new outreach entry for them — there&rsquo;s no
                   manual dismiss.
                 </li>
+                {missedLastServiceOn && (
+                  <li>
+                    <strong>Missed Last Service</strong> (light orange) — a {memberLabel.toLowerCase()} who came to the
+                    previous service but missed the last one. It shows from the day after the service, and clears when
+                    any {L.servantLower} logs an outreach entry for them, or on the next service day.
+                  </li>
+                )}
                 <li>
                   <strong>Newly Assigned</strong> (blue) — a {memberLabel.toLowerCase()} recently assigned to you
                   that hasn&rsquo;t been outreached yet. Clears automatically once you log an outreach entry for
