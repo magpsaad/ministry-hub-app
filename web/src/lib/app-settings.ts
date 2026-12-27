@@ -117,7 +117,7 @@ export type AppSettings = {
   handover_group_active: boolean;
   /** Migration 0137 -- Actions Needed's light orange cards (and the weekly
    * recap's line) for a youth who came to the class's previous service but
-   * missed the last one. On unless switched off. */
+   * missed the last one. Off unless switched on. */
   missed_last_service_cards: boolean;
 };
 

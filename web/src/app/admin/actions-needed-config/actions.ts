@@ -395,8 +395,7 @@ export async function updateAppSettingsAction(input: AppSettingsFormInput) {
     read_only_can_add_photos: !!input.read_only_can_add_photos,
     read_only_can_take_attendance: !!input.read_only_can_take_attendance,
     handover_group_active: !!input.handover_group_active,
-    // A page opened before 0137 doesn't send it: leave it on, its default.
-    missed_last_service_cards: input.missed_last_service_cards !== false,
+    missed_last_service_cards: !!input.missed_last_service_cards,
   };
   // Saved by this ministry's code (the settings table has one row per
   // ministry now, MULTI_TENANT_PLAN.md §2.5 #1); the security rule would

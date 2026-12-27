@@ -25,7 +25,4 @@ begin
 end
 $$;
 drop function if exists missed_last_service(text, uuid);
-update notification_events
-set description = 'How many of your youths need outreach, are newly assigned, have follow-ups due or birthdays coming up -- and, for Coordinators and General Coordinators, how their servants are doing.'
-where event = 'weekly_recap';
 alter table app_settings drop column if exists missed_last_service_cards;

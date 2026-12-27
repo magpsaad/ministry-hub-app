@@ -3,7 +3,8 @@
 -- Prompt for outreach to a youth who came to their class's previous service
 -- but missed the last one.
 --
---    * app_settings.missed_last_service_cards (default ON, every ministry):
+--    * app_settings.missed_last_service_cards (default OFF, owner 27 Dec: each
+--      ministry turns it on itself in Ministry Settings):
 --      the Dashboard's light orange Actions Needed cards, and the recap line.
 --      The cards are worked out from what the Dashboard already reads
 --      (lib/actions-needed.ts computeMissedLastService), no extra read.
@@ -31,7 +32,7 @@ end
 $$;
 
 alter table app_settings
-  add column if not exists missed_last_service_cards boolean not null default true;
+  add column if not exists missed_last_service_cards boolean not null default false;
 
 create or replace function missed_last_service(p_ministry text, p_servant uuid)
 returns table (member_id uuid, missed_on date, came_on date)
@@ -111,8 +112,3 @@ begin
   execute v;
 end
 $$;
-
--- (descriptions are limited to 200 characters)
-update notification_events
-set description = 'How many of your youths need outreach, missed the last service, are new, have follow-ups due or birthdays -- and, for Coordinators and General Coordinators, how their servants are doing.'
-where event = 'weekly_recap';

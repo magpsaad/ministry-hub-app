@@ -24,7 +24,7 @@ import { createClient as createPlainClient } from "@supabase/supabase-js";
 const ENV = process.env.NEXT_PUBLIC_APP_ENV as "qa" | "prod";
 const ONE_DAY = 86_400;
 /** Bump to discard every stored copy (a change in what's stored). */
-const CACHE_VERSION = "1";
+const CACHE_VERSION = "2";
 
 export function ministrySettingsTag(ministryId: string): string {
   return `ministry-settings:${ENV}:${ministryId}`;
