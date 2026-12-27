@@ -85,6 +85,17 @@ function windowPhrase(days: number) {
   return days === 1 ? "1 day" : `${days} days`;
 }
 
+/** "Birthday on Dec 30 (in 3 days)", "Birthday is today!", "Birthday was
+ * Dec 22 (5 days ago)". */
+function birthdayPhrase(m: BirthdayMember) {
+  const d = m.daysFromToday;
+  if (d === 0) return "Birthday is today!";
+  const date = formatBirthdayDate(m.date_of_birth);
+  return d > 0
+    ? `Birthday on ${date} (${d === 1 ? "tomorrow" : `in ${d} days`})`
+    : `Birthday was ${date} (${d === -1 ? "yesterday" : `${-d} days ago`})`;
+}
+
 /** "the next 2 weeks" / "the last week" -- no "1 week" after next/last. */
 function spanPhrase(days: number) {
   return days === 7 ? "week" : days === 1 ? "day" : windowPhrase(days);
@@ -111,6 +122,8 @@ function YouthCard({
   fullName,
   name,
   beside,
+  photoIcon,
+  reason,
   button,
   children,
 }: {
@@ -119,17 +132,25 @@ function YouthCard({
   fullName: string;
   name: React.ReactNode;
   beside?: React.ReactNode;
+  /** A small icon on the corner of the photo. */
+  photoIcon?: React.ReactNode;
+  /** A line under the name with the card's full width. */
+  reason?: React.ReactNode;
   button: React.ReactNode;
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }) {
   return (
     <div className={`rounded-lg border-l-4 p-3 flex items-center gap-3 ${color}`}>
-      <Avatar photoUrl={photoUrl} fullName={fullName} />
+      <div className="relative shrink-0">
+        <Avatar photoUrl={photoUrl} fullName={fullName} />
+        {photoIcon}
+      </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           {name}
           {beside}
         </div>
+        {reason}
         <div className="flex items-end gap-3">
           <div className="min-w-0 flex-1">{children}</div>
           {button}
@@ -489,8 +510,6 @@ export function DashboardInteractive({
   const lastOutreachText = (iso: string | null) =>
     `Last outreach: ${iso ? formatDateTimeInZone(iso, timeZone, { year: "numeric", month: "short", day: "numeric" }) : "Never"}`;
 
-  // The same card in Birthdays and, for the signed-in person's own youths,
-  // in Actions Needed (owner-requested 27 Dec 2026).
   const birthdayCard = (m: BirthdayMember) => (
     <YouthCard
       key={`birthday-${m.id}`}
@@ -508,6 +527,28 @@ export function DashboardInteractive({
       <p className="text-xs text-[#666]">
         {L.servant}: {m.assigned_servant?.full_name ?? `No assigned ${L.servantLower}`}
       </p>
+    </YouthCard>
+  );
+
+  // The signed-in person's own youths' birthdays, in their Actions Needed
+  // list (owner-requested 27 Dec 2026). Says it's a birthday in words, with a
+  // cake on the photo, since nothing around it does.
+  const myBirthdayCard = (m: BirthdayMember) => (
+    <YouthCard
+      key={`birthday-${m.id}`}
+      color="bg-[#e2f0d9] border-[#28a745]"
+      photoUrl={memberPhotoUrl(m.photo_path)}
+      photoIcon={
+        <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border border-[#28a745] bg-white text-[#28a745]">
+          <CakeIcon className="h-3 w-3" />
+        </span>
+      }
+      fullName={m.full_name}
+      name={memberLink(m.id, m.full_name, m.group_id)}
+      reason={<p className="text-xs font-semibold text-[#155724]">🎂 {birthdayPhrase(m)}</p>}
+      button={outreachButton(m)}
+    >
+      {m.university && <p className="text-xs text-[#666] overflow-hidden whitespace-nowrap">{m.university.name}</p>}
     </YouthCard>
   );
 
@@ -710,7 +751,7 @@ export function DashboardInteractive({
                 {isListExpanded(id) && (
                 <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {cards.map((card) => {
-                    if (card.kind === "birthday") return birthdayCard(card.data);
+                    if (card.kind === "birthday") return myBirthdayCard(card.data);
 
                     if (card.kind === "outreach") {
                       const m = card.data;
@@ -930,8 +971,8 @@ export function DashboardInteractive({
                   Dismiss it once you&rsquo;ve followed up.
                 </li>
                 <li>
-                  <strong>Birthday</strong> (green) — a birthday of a {memberLabel.toLowerCase()} assigned to you, the
-                  same card as in {panelNames.birthdays}. You only see your own.
+                  <strong>Birthday</strong> (green) — a birthday of a {memberLabel.toLowerCase()} assigned to you, also
+                  shown in {panelNames.birthdays}. You only see your own.
                 </li>
               </ul>
               <p className="text-xs text-[#666] mb-1 font-semibold">
