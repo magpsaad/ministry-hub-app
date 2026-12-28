@@ -5,12 +5,14 @@ export const DASHBOARD_PANELS = ["servant_team", "birthdays", "registrations", "
 export type DashboardPanel = (typeof DASHBOARD_PANELS)[number];
 export type DashboardStartOpen = Record<DashboardPanel, boolean>;
 
-/** Everything starts collapsed unless the person chose otherwise. */
+/** Used until the person chooses otherwise. Actions Needed starts expanded for
+ * everyone (owner-requested 28 Dec 2026), so servants see their own list as
+ * soon as they open the app; the other panels start collapsed. */
 export const DEFAULT_START_OPEN: DashboardStartOpen = {
   servant_team: false,
   birthdays: false,
   registrations: false,
-  actions_needed: false,
+  actions_needed: true,
 };
 
 /** "Youth" stays "Youth"; any other word gets an "s" ("Students"). */
