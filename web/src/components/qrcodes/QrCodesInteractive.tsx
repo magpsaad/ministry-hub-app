@@ -61,10 +61,12 @@ export function QrCodesInteractive({
   qrCodes,
   logoUrl,
   fileTitle,
+  printLabel = "Print All",
 }: {
   qrCodes: QrCodeForPrinting[];
   logoUrl: string | null;
   fileTitle: string;
+  printLabel?: string;
 }) {
   const tools = useRef<Promise<PdfTools> | null>(null);
   const [makingPdf, setMakingPdf] = useState(false);
@@ -124,7 +126,7 @@ export function QrCodesInteractive({
           className="rounded-md bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark shadow-[0_2px_4px_rgba(0,0,0,0.15)] transition-all hover:-translate-y-0.5 hover:shadow-[0_4px_8px_rgba(0,0,0,0.2)] active:translate-y-0 active:shadow-[0_1px_2px_rgba(0,0,0,0.15)] disabled:opacity-60"
         >
           <BusyLabel busy={makingPdf} busyText="Making PDF">
-            Print All
+            {printLabel}
           </BusyLabel>
         </button>
       </div>

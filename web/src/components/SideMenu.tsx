@@ -158,7 +158,7 @@ export function SideMenu({ data, onClose }: { data: MenuData | null; onClose: ()
               )}
               {link("/servants-directory", `${L.servant} Directory`)}
               {link("/calendar", "Service Calendar")}
-              {data.showFeedback && !data.isAdminOrGeneralCoordinator && link("/feedback", `${data.memberLabel} Feedback`)}
+              {data.showFeedback && data.feedbackForServants && link("/feedback", `${data.memberLabel} Feedback`)}
               {link("/qr-codes", "Checkin - QR Codes")}
               {link("/version-control", "Release History")}
             </Section>
@@ -188,7 +188,7 @@ export function SideMenu({ data, onClose }: { data: MenuData | null; onClose: ()
                   </span>,
                 )}
                 {link("/admin/audit-report", "Audit Report")}
-                {data.showFeedback && link("/feedback", `${data.memberLabel} Feedback`)}
+                {data.showFeedback && !data.feedbackForServants && link("/feedback", `${data.memberLabel} Feedback`)}
               </Section>
             )}
 
