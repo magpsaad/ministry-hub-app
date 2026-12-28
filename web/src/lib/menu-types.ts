@@ -14,8 +14,8 @@ export type MenuData = {
   universityLabel: string;
   /** Youth Feedback (0139): the results link, and the ministry's word. */
   showFeedback: boolean;
-  /** Coordinators or servants see results too, so the link sits with theirs. */
-  feedbackForServants: boolean;
+  /** The one section the link sits in: that of the widest role that sees results. */
+  feedbackSection: "servant" | "coordinator" | "general_coordinator";
   memberLabel: string;
   groupLabel: string;
   appVersion: string;
