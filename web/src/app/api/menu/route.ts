@@ -54,7 +54,7 @@ export async function GET() {
     unreadMessages: typeof unreadMsgs === "number" ? unreadMsgs : 0,
     universityLabel: settings.university_label,
     showFeedback: feedbackLinkVisible(settings.youth_feedback_enabled, settings.youth_feedback_roles, access),
-    feedbackForServants: settings.youth_feedback_roles.some((r) => r === "coordinator" || r === "servant"),
+    feedbackForServants: settings.youth_feedback_roles.some((r) => r === "sub_coordinator" || r === "servant"),
     memberLabel: settings.member_label,
     groupLabel: settings.group_label,
     appVersion: settings.app_version,
