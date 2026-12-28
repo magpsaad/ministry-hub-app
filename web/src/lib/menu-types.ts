@@ -12,6 +12,9 @@ export type MenuData = {
   /** Conversations with a message I haven't read (0102). */
   unreadMessages: number;
   universityLabel: string;
+  /** Youth Feedback (0139): the results link, and the ministry's word. */
+  showFeedback: boolean;
+  memberLabel: string;
   groupLabel: string;
   appVersion: string;
   cohorts: SwitcherEntry[];

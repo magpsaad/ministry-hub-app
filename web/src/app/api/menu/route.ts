@@ -12,6 +12,7 @@ import {
 } from "@/lib/groups";
 import type { MenuData } from "@/lib/menu-types";
 import { getPendingServantsCount } from "@/lib/pending-servants";
+import { feedbackLinkVisible } from "@/lib/youth-feedback";
 import { getAccessSummary } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 
@@ -52,6 +53,8 @@ export async function GET() {
     unreadAnnouncements: typeof unread === "number" ? unread : 0,
     unreadMessages: typeof unreadMsgs === "number" ? unreadMsgs : 0,
     universityLabel: settings.university_label,
+    showFeedback: feedbackLinkVisible(settings.youth_feedback_enabled, settings.youth_feedback_roles, access),
+    memberLabel: settings.member_label,
     groupLabel: settings.group_label,
     appVersion: settings.app_version,
     cohorts: buildSwitcherEntries(

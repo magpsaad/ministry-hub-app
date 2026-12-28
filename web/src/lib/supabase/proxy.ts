@@ -11,17 +11,17 @@ import { NO_ACCESS_PATH, belongsElsewhere, parseAccess, type AccessHere } from "
  * public anonymous Checkin flow, the OAuth callback, and the registration
  * page itself (redirecting there again would loop). Everything else is
  * gated. */
-const GATE_EXEMPT_PREFIXES = ["/login", "/checkin", "/auth", "/register", "/security", NO_ACCESS_PATH];
+const GATE_EXEMPT_PREFIXES = ["/login", "/checkin", "/rate", "/auth", "/register", "/security", NO_ACCESS_PATH];
 
 /** Owner-approved sign-in change B (3 Oct 2026, migration 0079): the
  * authenticator-app step. Reachable before it's done: signing in/out, the
  * public check-in, and the Account Security pages themselves. */
 const SECURITY_PREFIX = "/security";
-const TWO_STEP_EXEMPT_PREFIXES = ["/login", "/auth", "/checkin", SECURITY_PREFIX];
+const TWO_STEP_EXEMPT_PREFIXES = ["/login", "/auth", "/checkin", "/rate", SECURITY_PREFIX];
 
 /** The confidentiality agreement (migration 0086) lives under Account
  * Security, so the same pages stay reachable before it's signed. */
-const AGREEMENT_EXEMPT_PREFIXES = ["/login", "/auth", "/checkin", SECURITY_PREFIX, NO_ACCESS_PATH];
+const AGREEMENT_EXEMPT_PREFIXES = ["/login", "/auth", "/checkin", "/rate", SECURITY_PREFIX, NO_ACCESS_PATH];
 
 /** Fetched without a session (a browser checking for an installable PWA, or
  * an app-store-style crawler) -- must never be redirected regardless of

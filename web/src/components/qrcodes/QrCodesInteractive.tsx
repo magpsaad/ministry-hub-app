@@ -171,7 +171,7 @@ export function QrCodesInteractive({
                     scanning with a second device. Print doesn't care about
                     hrefs, so this doesn't need to be gated to on-screen
                     only. */}
-                <a href={q.checkInUrl} title={`Open check-in for ${q.label}`}>
+                <a href={q.checkInUrl} title={`Open ${q.label}`}>
                   <div
                     className="rounded-2xl bg-white p-3 w-[220px] print:w-[3.2in] [&_svg]:h-auto [&_svg]:w-full"
                     dangerouslySetInnerHTML={{ __html: q.svg }}

@@ -21,7 +21,7 @@ import type { CurrentAnnouncement } from "@/lib/announcements";
 // 15 minutes since 17 Oct 2026 (was 5; free hosting allowance).
 const RECHECK_MS = 15 * 60_000;
 
-const EXCLUDED = ["/login", "/auth", "/checkin", "/security", "/register", "/console", "/address-not-set-up", "/ministry-inactive"];
+const EXCLUDED = ["/login", "/auth", "/checkin", "/rate", "/security", "/register", "/console", "/address-not-set-up", "/ministry-inactive"];
 
 export function ImportantAnnouncementPopup() {
   const pathname = usePathname();

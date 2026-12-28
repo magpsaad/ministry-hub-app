@@ -21,6 +21,7 @@ export const LOCK_EXEMPT_PREFIXES = [
   "/login",
   "/auth",
   "/checkin",
+  "/rate",
   UNLOCK_PATH,
   "/api/unlock",
   "/api/screen-lock",

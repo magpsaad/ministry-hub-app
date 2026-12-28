@@ -87,16 +87,15 @@ export async function getQrCodesForPrinting(): Promise<QrCodeForPrinting[]> {
     return rank(a) - rank(b);
   });
 
-  return Promise.all(
+  const draw = async (url: string) => {
+    const rawSvg = await QRCode.toString(url, { type: "svg", margin: 1, width: 220, errorCorrectionLevel: "H" });
+    return settings.logo_url ? embedLogo(rawSvg, settings.logo_url) : rawSvg;
+  };
+
+  const codes = await Promise.all(
     sorted.map(async (r) => {
       const checkInUrl = `${origin}/checkin/${r.check_in_token}`;
-      const rawSvg = await QRCode.toString(checkInUrl, {
-        type: "svg",
-        margin: 1,
-        width: 220,
-        errorCorrectionLevel: "H",
-      });
-      const svg = settings.logo_url ? embedLogo(rawSvg, settings.logo_url) : rawSvg;
+      const svg = await draw(checkInUrl);
       // The group-less Servants QR has no group row to hang a colour on --
       // its colour is an App Setting (was hard-coded).
       const color = r.qr_color ?? settings.servants_qr_color;
@@ -108,4 +107,22 @@ export async function getQrCodesForPrinting(): Promise<QrCodeForPrinting[]> {
       return { id: r.id, label, checkInUrl, svg, color, sharedWith: r.shared_with ?? [] };
     }),
   );
+
+  // Youth Feedback (migration 0139): the ministry's one feedback code, last.
+  // Asked for only when the feature is on.
+  if (settings.youth_feedback_enabled) {
+    const { data: token } = await supabase.rpc("youth_feedback_code");
+    if (token) {
+      const url = `${origin}/rate/${token}`;
+      codes.push({
+        id: token as string,
+        label: `${settings.app_title_short} ${settings.member_label} Feedback`,
+        checkInUrl: url,
+        svg: await draw(url),
+        color: settings.servants_qr_color,
+        sharedWith: [],
+      });
+    }
+  }
+  return codes;
 }

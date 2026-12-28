@@ -158,6 +158,7 @@ export function SideMenu({ data, onClose }: { data: MenuData | null; onClose: ()
               )}
               {link("/servants-directory", `${L.servant} Directory`)}
               {link("/calendar", "Service Calendar")}
+              {data.showFeedback && link("/feedback", `${data.memberLabel} Feedback`)}
               {link("/qr-codes", "Checkin - QR Codes")}
               {link("/version-control", "Release History")}
             </Section>
@@ -200,6 +201,7 @@ export function SideMenu({ data, onClose }: { data: MenuData | null; onClose: ()
                   </span>,
                 )}
                 {link("/admin/access-maintenance", "Access Maintenance")}
+                {link("/feedback/settings", `${data.memberLabel ?? "Youth"} Feedback Settings`)}
                 {link("/admin/universities-maintenance", `${data.universityLabel} Maintenance`)}
                 {link("/admin/calendar-maintenance", "Calendar Maintenance")}
                 {link("/admin/verses-maintenance", "Verses Maintenance")}

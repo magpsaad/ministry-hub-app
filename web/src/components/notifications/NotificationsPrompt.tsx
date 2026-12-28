@@ -19,7 +19,7 @@ import { currentSubscription, pushCapable } from "./usePushSetup";
 const KEY = "mh_notif_prompt";
 const LATER_DAYS = 7;
 const RESAVE_KEY = "mh_notif_resaved";
-const EXCLUDED = ["/login", "/auth", "/checkin", "/security", "/settings", "/register", "/console", "/address-not-set-up", "/ministry-inactive"];
+const EXCLUDED = ["/login", "/auth", "/checkin", "/rate", "/security", "/settings", "/register", "/console", "/address-not-set-up", "/ministry-inactive"];
 
 type Answer = { s: "on" | "later" | "never"; until?: number };
 

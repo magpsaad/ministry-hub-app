@@ -11,7 +11,7 @@ import { useRoleLabels } from "@/components/RoleLabelsProvider";
  * has a pass for this poster (lib/checkin-session.ts); most people see it
  * only for a second, a few get one "Verify you are human" box. Then the
  * page reloads into the normal check-in. */
-export function CheckinGate({ token }: { token: string }) {
+export function CheckinGate({ token, purpose = "check-in" }: { token: string; purpose?: "check-in" | "feedback" }) {
   const router = useRouter();
   const L = useRoleLabels();
   const ref = useRef<HTMLDivElement>(null);
@@ -51,7 +51,7 @@ export function CheckinGate({ token }: { token: string }) {
   return (
     <div className="rounded-xl bg-white p-6 text-center shadow-[0_4px_20px_rgba(0,0,0,0.06)]">
       <p className="text-sm font-semibold text-[#333]">Just a moment&hellip;</p>
-      <p className="mt-1 text-xs text-[#666]">Checking you&rsquo;re not a robot before check-in opens.</p>
+      <p className="mt-1 text-xs text-[#666]">Checking you&rsquo;re not a robot before {purpose} opens.</p>
       <div ref={ref} className="mt-4 flex justify-center" />
       {failed && (
         <p className="mt-3 text-sm text-[#721c24]">

@@ -8,7 +8,7 @@ const KEY = "home-icon-noted";
 // Opened from a link: noted once per device (this browser, this address).
 const LINK_KEY = "link-open-noted";
 // Pages people use before signing in: nothing to note there.
-const SIGNED_OUT_PAGES = ["/login", "/auth", "/checkin", "/register", "/security", "/address-not-set-up", "/ministry-inactive"];
+const SIGNED_OUT_PAGES = ["/login", "/auth", "/checkin", "/rate", "/register", "/security", "/address-not-set-up", "/ministry-inactive"];
 
 /** Owner-approved (10 Oct 2026, migration 0110): when the app is running
  * from its home screen icon (not a browser tab), note it once per visit so
