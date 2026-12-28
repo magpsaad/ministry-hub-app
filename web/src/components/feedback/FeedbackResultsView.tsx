@@ -1,13 +1,14 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   deleteFeedbackCommentAction,
   removeFeedbackSessionAction,
   saveFeedbackSessionAction,
 } from "@/app/feedback/actions";
-import { BusyLabel } from "@/components/PendingButton";
+import { BusyLabel, LinkSpinner } from "@/components/PendingButton";
 import {
   MIN_ANSWERS,
   NOT_ENTERED,
@@ -27,6 +28,9 @@ const CARD = "rounded-xl bg-white p-4 shadow-[0_4px_20px_rgba(0,0,0,0.06)]";
 const INPUT = "w-full rounded-md border border-[#ddd] px-2 py-1.5 text-base text-[#333]";
 const BUTTON = "rounded-md bg-brand px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-dark disabled:opacity-60";
 const LINK = "text-xs font-semibold text-brand underline disabled:opacity-60";
+// The two buttons on the page's top row: one size for both.
+const TOP_BUTTON =
+  "inline-flex h-9 items-center whitespace-nowrap rounded-md bg-brand px-3 text-sm font-semibold text-white hover:bg-brand-dark shadow-[0_2px_4px_rgba(0,0,0,0.15)]";
 const FORMATS = ["Talk", "Discussion", "Workshop", "Q&A"];
 const BY: [TotalsBy, string][] = [
   ["speaker", "Speaker"],
@@ -102,11 +106,19 @@ export function FeedbackResultsView({
 
   return (
     <div className="space-y-3">
-      {canManage && !editing && (
-        <button type="button" onClick={() => startEdit()} className={BUTTON}>
-          Add session details
-        </button>
-      )}
+      <div className="flex items-center justify-between gap-2">
+        {canManage && !editing ? (
+          <button type="button" onClick={() => startEdit()} className={TOP_BUTTON}>
+            Add session details
+          </button>
+        ) : (
+          <span />
+        )}
+        <Link href="/feedback/qr" className={TOP_BUTTON}>
+          Feedback QR Code
+          <LinkSpinner />
+        </Link>
+      </div>
 
       {editing && (
         <form onSubmit={save} className={`${CARD} space-y-2`}>
@@ -166,16 +178,16 @@ export function FeedbackResultsView({
         <Totals results={results} scoredTypes={scoredTypes} />
       ) : nights.length === 0 ? (
         <div className={`${CARD} text-center text-sm text-[#666]`}>
-          Nothing yet. Show the feedback QR code (under Checkin - QR Codes) at the end of a session
+          Nothing yet. Show the feedback QR code at the end of a session
           {canManage ? "" : `, or ask ${managersLabel} to add its details`}.
         </div>
       ) : (
         nights.map((n) => (
           <details key={n.date} className={CARD}>
             <summary className="cursor-pointer list-none">
-              <p className="text-sm font-bold text-[#333]">{n.topic || "Topic not entered"}</p>
+              <p className="text-sm font-bold text-[#333]">{formatNight(n.date)}</p>
               <p className="text-xs text-[#666]">
-                {[formatNight(n.date), n.speaker, n.format].filter(Boolean).join(", ")}
+                {[n.speaker, n.topic, n.format].filter(Boolean).join(", ") || "Session details not entered"}
               </p>
               {canView && (
                 <p className="mt-1 text-xs text-[#666]">
