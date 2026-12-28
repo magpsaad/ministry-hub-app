@@ -28,8 +28,9 @@ const AGREEMENT_EXEMPT_PREFIXES = ["/login", "/auth", "/checkin", SECURITY_PREFI
  * auth state. Distinct from GATE_EXEMPT_PREFIXES above, which is about what
  * a signed-in-but-incomplete person can reach, not what an anonymous
  * request can. /api/push/tick is the database's "send what's due" call
- * (migration 0095), which has no session either. */
-const PUBLIC_ASSET_PATHS = ["/manifest.webmanifest", "/sw.js", "/api/push/tick"];
+ * (migration 0095) and /api/release-changed its "a release was added" call
+ * (0138); neither has a session either. */
+const PUBLIC_ASSET_PATHS = ["/manifest.webmanifest", "/sw.js", "/api/push/tick", "/api/release-changed"];
 
 /** Private Service Calendar links (migration 0107), fetched by Google /
  * Apple / Outlook Calendar with no session: the long random code in the

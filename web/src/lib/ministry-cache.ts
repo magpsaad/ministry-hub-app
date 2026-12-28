@@ -11,6 +11,8 @@ import { createClient as createPlainClient } from "@supabase/supabase-js";
  * - Every app screen that saves one of them clears that ministry's copy
  *   (lib/ministry-cache-refresh.ts); the next page open, by anyone, reads
  *   it afresh once.
+ * - A release added or changed anywhere, the database included, clears the
+ *   release number (migration 0138 calls /api/release-changed).
  * - The Church Admin console has "Refresh ministry settings" for changes
  *   made outside the app (database scripts, migrations).
  * - A copy older than a day is read again anyway, so a missed refresh
